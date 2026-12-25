@@ -169,11 +169,21 @@ export function buildPlugin(options = {}) {
   const runtimeDest = path.join(scriptsDir, 'sync-season.mjs');
   fs.copyFileSync(runtimeSrc, runtimeDest);
 
-  // 5. Copy README.md and README_zh.md verbatim into the plugin bundle
-  for (const docName of ['README.md', 'README_zh.md']) {
+  // 5. Copy LICENSE, README.md, README_zh.md, and docs/assets/ into the plugin bundle
+  for (const docName of ['LICENSE', 'README.md', 'README_zh.md']) {
     const docSrc = path.join(REPO_ROOT, docName);
     if (fs.existsSync(docSrc)) {
       fs.copyFileSync(docSrc, path.join(outDir, docName));
+    }
+  }
+  const docsAssetsSrc = path.join(REPO_ROOT, 'docs', 'assets');
+  if (fs.existsSync(docsAssetsSrc)) {
+    const docsAssetsDest = path.join(outDir, 'docs', 'assets');
+    fs.mkdirSync(docsAssetsDest, { recursive: true });
+    for (const entry of fs.readdirSync(docsAssetsSrc, { withFileTypes: true })) {
+      if (entry.isFile()) {
+        fs.copyFileSync(path.join(docsAssetsSrc, entry.name), path.join(docsAssetsDest, entry.name));
+      }
     }
   }
 
