@@ -39,7 +39,7 @@ test('SessionStart --hook updates season-auto-{dark,light}.json atomically and p
   try {
     const hookPayload = JSON.stringify({
       conversationId: 'conv-test-001',
-      workspacePaths: ['d:/VAI/PanTY/Systems/agy_season'],
+      workspacePaths: ['/tmp/example-workspace'],
       hookEventName: 'SessionStart',
       modelName: 'auto',
     });
