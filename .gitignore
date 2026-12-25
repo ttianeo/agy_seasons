@@ -1,0 +1,12 @@
+# Build outputs and generated previews
+dist/
+preview/
+.tmp/
+.state/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

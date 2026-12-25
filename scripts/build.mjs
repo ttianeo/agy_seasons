@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+/**
+ * Build script for `agy-seasons` ("Four Seasons Composer").
+ * Generates the complete Antigravity Desktop plugin bundle into `dist/agy-seasons/`.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
+import {
+  AUTO_THEME_LABEL,
+  SEASON_IDS,
+  THEME_MODES,
+  buildThemeDefinition,
+} from '../src/palettes/seasons.mjs';
+import { resolveSeason } from '../src/season/resolver.mjs';
+import { buildPluginManifest } from '../src/templates/plugin-manifest.mjs';
+import { buildHooksConfig } from '../src/templates/hooks-config.mjs';
+import { buildSkillMarkdown } from '../src/templates/skill-template.mjs';
+
+import {
+  generateSpringHomeSvg,
+  generateSpringComposerSvg,
+  generateSpringChatSvg,
+} from '../src/generators/spring-svg.mjs';
+import {
+  generateSummerHomeSvg,
+  generateSummerComposerSvg,
+  generateSummerChatSvg,
+} from '../src/generators/summer-svg.mjs';
+import {
+  generateAutumnHomeSvg,
+  generateAutumnComposerSvg,
+  generateAutumnChatSvg,
+} from '../src/generators/autumn-svg.mjs';
+import {
+  generateWinterHomeSvg,
+  generateWinterComposerSvg,
+  generateWinterChatSvg,
+} from '../src/generators/winter-svg.mjs';
+import { generateLogoSvg } from '../src/generators/logo-svg.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(__dirname, '..');
+export const DIST_DIR = path.join(REPO_ROOT, 'dist', 'agy-seasons');
+
+const SVG_GENERATORS = {
+  spring: {
+    home: generateSpringHomeSvg,
+    composer: generateSpringComposerSvg,
+    chat: generateSpringChatSvg,
+  },
+  summer: {
+    home: generateSummerHomeSvg,
+    composer: generateSummerComposerSvg,
+    chat: generateSummerChatSvg,
+  },
+  autumn: {
+    home: generateAutumnHomeSvg,
+    composer: generateAutumnComposerSvg,
+    chat: generateAutumnChatSvg,
+  },
+  winter: {
+    home: generateWinterHomeSvg,
+    composer: generateWinterComposerSvg,
+    chat: generateWinterChatSvg,
+  },
+};
+
+function writeUtf8(filePath, content) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, content, 'utf8');
+}
+
+function writeJson(filePath, obj) {
+  writeUtf8(filePath, JSON.stringify(obj, null, 2) + '\n');
+}
+
+/**
+ * Build the complete `agy-seasons` plugin bundle into `outDir`.
+ * @param {{ outDir?: string, date?: Date|string, calendar?: 'meteorological'|'solar-terms'|'astronomical', hemisphere?: 'north'|'south', quiet?: boolean }} [options]
+ */
+export function buildPlugin(options = {}) {
+  const outDir = options.outDir ?? DIST_DIR;
+  const resolved = resolveSeason({
+    date: options.date,
+    calendar: options.calendar ?? 'meteorological',
+    hemisphere: options.hemisphere ?? 'north',
+    override: 'auto',
+  });
+
+  // Clean previous build output
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const assetsDir = path.join(outDir, 'assets');
+  const themesDir = path.join(outDir, 'themes');
+  const skillsDir = path.join(outDir, 'skills', 'season-control');
+  const scriptsDir = path.join(outDir, 'scripts');
+
+  fs.mkdirSync(assetsDir, { recursive: true });
+  fs.mkdirSync(themesDir, { recursive: true });
+  fs.mkdirSync(skillsDir, { recursive: true });
+  fs.mkdirSync(scriptsDir, { recursive: true });
+
+  // 1. Generate 24 animated seasonal SVGs + logo.svg
+  const svgStats = [];
+  for (const season of SEASON_IDS) {
+    const gens = SVG_GENERATORS[season];
+    for (const mode of THEME_MODES) {
+      for (const surface of ['home', 'composer', 'chat']) {
+        const svg = gens[surface](mode);
+        if (typeof svg !== 'string' || svg.trim().length === 0) {
+          throw new Error(`SVG generator returned empty output for ${season}-${surface}-${mode}`);
+        }
+        const filename = `${season}-${surface}-${mode}.svg`;
+        const fullPath = path.join(assetsDir, filename);
+        const normalized = svg.endsWith('\n') ? svg : svg + '\n';
+        writeUtf8(fullPath, normalized);
+        svgStats.push({
+          file: `assets/${filename}`,
+          bytes: Buffer.byteLength(normalized, 'utf8'),
+        });
+      }
+    }
+  }
+
+  const logoSvg = generateLogoSvg();
+  if (typeof logoSvg !== 'string' || logoSvg.trim().length === 0) {
+    throw new Error('Logo SVG generator returned empty output');
+  }
+  const normalizedLogo = logoSvg.endsWith('\n') ? logoSvg : logoSvg + '\n';
+  writeUtf8(path.join(assetsDir, 'logo.svg'), normalizedLogo);
+  svgStats.push({
+    file: 'assets/logo.svg',
+    bytes: Buffer.byteLength(normalizedLogo, 'utf8'),
+  });
+
+  // 2. Generate 8 static seasonal themes + 2 auto-rotating themes initialized to resolved season
+  const themeFiles = [];
+  for (const mode of THEME_MODES) {
+    const autoTheme = buildThemeDefinition(resolved.season, mode, {
+      id: `season-auto-${mode}`,
+      label: AUTO_THEME_LABEL,
+    });
+    const autoName = `season-auto-${mode}.json`;
+    writeJson(path.join(themesDir, autoName), autoTheme);
+    themeFiles.push(`themes/${autoName}`);
+  }
+
+  for (const season of SEASON_IDS) {
+    for (const mode of THEME_MODES) {
+      const theme = buildThemeDefinition(season, mode);
+      const fileName = `season-${season}-${mode}.json`;
+      writeJson(path.join(themesDir, fileName), theme);
+      themeFiles.push(`themes/${fileName}`);
+    }
+  }
+
+  // 3. Write plugin.json, hooks.json, skills/season-control/SKILL.md
+  writeJson(path.join(outDir, 'plugin.json'), buildPluginManifest());
+  writeJson(path.join(outDir, 'hooks.json'), buildHooksConfig());
+  writeUtf8(path.join(skillsDir, 'SKILL.md'), buildSkillMarkdown());
+
+  // 4. Copy self-contained runtime sync script
+  const runtimeSrc = path.join(REPO_ROOT, 'src', 'runtime', 'sync-season.mjs');
+  const runtimeDest = path.join(scriptsDir, 'sync-season.mjs');
+  fs.copyFileSync(runtimeSrc, runtimeDest);
+
+  // 5. Copy README.md and README_zh.md verbatim into the plugin bundle
+  for (const docName of ['README.md', 'README_zh.md']) {
+    const docSrc = path.join(REPO_ROOT, docName);
+    if (fs.existsSync(docSrc)) {
+      fs.copyFileSync(docSrc, path.join(outDir, docName));
+    }
+  }
+
+  const totalSvgBytes = svgStats.reduce((sum, item) => sum + item.bytes, 0);
+  const maxSvg = svgStats.reduce((a, b) => (b.bytes > a.bytes ? b : a), svgStats[0]);
+
+  if (!options.quiet) {
+    console.log(`Built agy-seasons plugin bundle -> ${outDir}`);
+    console.log(
+      `  Initial auto season : ${resolved.season} (${resolved.dateIso}, ${resolved.calendar}/${resolved.hemisphere}, solar ${resolved.solarLongitudeDeg} deg)`,
+    );
+    console.log(`  Themes generated    : ${themeFiles.length} (2 auto + 8 seasonal)`);
+    console.log(
+      `  SVG assets generated: ${svgStats.length} (total ${(totalSvgBytes / 1024).toFixed(1)} KiB, largest ${maxSvg.file} = ${(maxSvg.bytes / 1024).toFixed(1)} KiB)`,
+    );
+  }
+
+  return {
+    outDir,
+    resolved,
+    themeFiles,
+    svgStats,
+    totalSvgBytes,
+  };
+}
+
+const isDirectExecution =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isDirectExecution) {
+  const dateIdx = process.argv.indexOf('--date');
+  const dateArg = dateIdx !== -1 ? process.argv[dateIdx + 1] : undefined;
+  buildPlugin({ date: dateArg });
+}
