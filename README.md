@@ -1,16 +1,43 @@
+<div align="center">
+
+<img src="./docs/assets/logo.svg" alt="Four Seasons Composer logo" width="88" height="88" />
+
+<h1>Four Seasons Composer</h1>
+
+<p>Seasonal themes for Antigravity Desktop with Spring, Summer, Autumn, and Winter colors and gentle animations around your input box.</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Antigravity-Desktop-6366f1?style=flat-square" alt="Antigravity Desktop" />
+  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square" alt="Node.js 20+" />
+  <img src="https://img.shields.io/badge/Modes-Dark%20%26%20Light-0ea5e9?style=flat-square" alt="Dark & Light" />
+  <img src="https://img.shields.io/badge/License-MITNC--1.0-f59e0b?style=flat-square" alt="License: MITNC-1.0" />
+</p>
+
 English | [中文](./README_zh.md)
 
-# Four Seasons Composer
+[Installation](#installation) · [Themes](#themes) · [How to Apply](#how-to-apply) · [Automatic Seasons](#automatic-seasons) · [Chat Commands](#chat-commands)
 
-Four Seasons Composer is a theme plugin for Antigravity Desktop. It adds seasonal colors and gentle animations around the Home and Chat input boxes for Spring, Summer, Autumn, and Winter.
+</div>
+
+---
+
+### Dark Mode
+
+![Four Seasons Composer — Dark Mode (Spring, Summer, Autumn, Winter)](./docs/assets/preview-dark.png)
+
+### Light Mode
+
+![Four Seasons Composer — Light Mode (Spring, Summer, Autumn, Winter)](./docs/assets/preview-light.png)
+
+---
 
 ## Installation
 
-You need Antigravity Desktop and Node.js 20 or newer. No `npm install` is needed.
+You need **Antigravity Desktop** and **Node.js 20 or newer**. No `npm install` is needed.
 
 ```bash
-git clone https://github.com/ttianeo/agy-sesson.git
-cd agy-sesson
+git clone https://github.com/ttianeo/agy_seasons.git
+cd agy_seasons
 npm run install-plugin
 ```
 
@@ -18,10 +45,10 @@ Running `npm run install-plugin` copies the plugin into Antigravity's plugin fol
 
 If **Four Seasons Composer** does not show up right away in Antigravity Desktop, refresh or restart Antigravity Desktop once.
 
-- **Update:** Run `git pull` and then `npm run install-plugin` inside the `agy-sesson` folder. Your season settings stay saved.
-- **Uninstall:** Uninstall it from the **Four Seasons Composer** plugin page in Antigravity Desktop.
+- **Update:** Run `git pull` and then `npm run install-plugin` inside the `agy_seasons` folder. Your saved season settings stay intact.
+- **Uninstall:** Open the **Four Seasons Composer** plugin page in Antigravity Desktop and uninstall it there.
 
-## Included Themes
+## Themes
 
 All 5 themes include both **Dark** and **Light** modes:
 
@@ -35,12 +62,12 @@ All 5 themes include both **Dark** and **Light** modes:
 
 Every theme also works with Antigravity Desktop's **Strong Contrast** option and follows your system's **Reduce Motion** setting.
 
-## How to Apply a Theme
+## How to Apply
 
 1. Open the **Four Seasons Composer** plugin page in Antigravity Desktop.
 2. Under **Themes**, click **Apply** on **Four Seasons (Auto)** or on any single season you want to use.
 
-You can also switch themes anytime in **Settings > Appearance > Preset**.
+You can switch themes anytime under **Settings > Appearance > Preset**.
 
 ## Automatic Seasons
 
@@ -48,23 +75,32 @@ When you use **Four Seasons (Auto)**, the plugin checks the date each time you s
 
 You can pick from three season calendars:
 
-- **Meteorological** (default): Spring (Mar-May), Summer (Jun-Aug), Autumn (Sep-Nov), Winter (Dec-Feb)
-- **24 Solar Terms**: changes on Start of Spring, Start of Summer, Start of Autumn, and Start of Winter
-- **Astronomical**: changes on the spring and autumn equinoxes and the summer and winter solstices
+| Calendar | How Seasons Switch |
+| :--- | :--- |
+| **Meteorological** *(default)* | Spring (Mar–May), Summer (Jun–Aug), Autumn (Sep–Nov), Winter (Dec–Feb) |
+| **24 Solar Terms** | Switches on Start of Spring, Start of Summer, Start of Autumn, and Start of Winter |
+| **Astronomical** | Switches on the spring and autumn equinoxes and the summer and winter solstices |
 
-Both the **Northern** (default) and **Southern** hemispheres are supported.
+Both the **Northern** *(default)* and **Southern** hemispheres are supported.
 
-## Change Settings in Chat
+## Chat Commands
 
-You can ask Antigravity in chat to change the season, pick a calendar rule, switch hemispheres, or check your current status. For example:
+You can ask Antigravity directly in chat to change your season, calendar rule, or hemisphere:
 
-- *"Switch the input box theme to winter"*
-- *"Switch back to automatic seasons"*
-- *"Use the 24 solar terms calendar for automatic seasons"*
-- *"Set my hemisphere to south"*
+| Action | Example Message in Chat |
+| :--- | :--- |
+| Lock to a single season | *"Switch the input box theme to winter"* |
+| Return to automatic seasons | *"Switch back to automatic seasons"* |
+| Change the season calendar | *"Use the 24 solar terms calendar for automatic seasons"* |
+| Switch hemispheres | *"Set my hemisphere to south"* |
+| Check current settings | *"Show my current season theme status"* |
 
 If the colors do not refresh right away after an automatic season change, open the **Four Seasons Composer** plugin page and click **Apply** on **Four Seasons (Auto)** again.
 
 ## Switch Back to Default
 
 To turn off the seasonal theme, go to **Settings > Appearance > Preset** and choose **Default**.
+
+## License
+
+Released under the [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE).
