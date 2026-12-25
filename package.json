@@ -22,5 +22,17 @@
     "seasons",
     "svg"
   ],
+  "author": {
+    "name": "tianeo",
+    "url": "https://github.com/ttianeo"
+  },
+  "homepage": "https://github.com/ttianeo/agy_seasons#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ttianeo/agy_seasons.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ttianeo/agy_seasons/issues"
+  },
   "license": "SEE LICENSE IN LICENSE"
 }

@@ -24,6 +24,10 @@ export function buildPluginManifest() {
       'Adds seasonal colors and gentle animations around the Antigravity Desktop input box for Spring, Summer, Autumn, and Winter, with Dark and Light modes and automatic date-based switching.',
     logo: 'assets/logo.svg',
     version: '1.0.0',
+    author: {
+      name: 'tianeo',
+      url: 'https://github.com/ttianeo',
+    },
     homepage: 'https://github.com/ttianeo/agy_seasons',
     repository: 'https://github.com/ttianeo/agy_seasons',
     suggestedPrompts: [
