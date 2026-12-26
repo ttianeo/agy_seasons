@@ -1490,9 +1490,16 @@ export function buildPreview({ bundleDir = DIST_DIR, outPath = PREVIEW_HTML_PATH
   return { outPath, bytes: Buffer.byteLength(html, 'utf8') };
 }
 
-const isDirectExecution =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+function isDirectScriptExecution() {
+  if (!process.argv[1]) return false;
+  const currentFile = fileURLToPath(import.meta.url);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(currentFile);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(currentFile);
+  }
+}
 
-if (isDirectExecution) {
+if (isDirectScriptExecution()) {
   buildPreview();
 }

@@ -971,10 +971,17 @@ export function validatePluginBundle(bundleDir = DEFAULT_BUNDLE_DIR) {
   };
 }
 
-const isDirectExecution =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+function isDirectScriptExecution() {
+  if (!process.argv[1]) return false;
+  const currentFile = fileURLToPath(import.meta.url);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(currentFile);
+  } catch {
+    return path.resolve(process.argv[1]) === path.resolve(currentFile);
+  }
+}
 
-if (isDirectExecution) {
+if (isDirectScriptExecution()) {
   const targetDir = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_BUNDLE_DIR;
   const result = validatePluginBundle(targetDir);
 
