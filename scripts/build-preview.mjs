@@ -1007,7 +1007,7 @@ function renderPreviewHtml(payload) {
               <img id="img-logo" class="theme-card-logo" alt="Plugin logo" />
               <div>
                 <div class="theme-card-title" id="card-label">Four Seasons: Spring</div>
-                <div class="theme-card-sub" id="card-sub">agy-seasons · v1.0.0</div>
+                <div class="theme-card-sub" id="card-sub">agy-seasons · v0.1.0</div>
               </div>
             </div>
             <button type="button" class="send-btn" style="padding:5px 11px;font-size:11.5px;">Apply</button>
