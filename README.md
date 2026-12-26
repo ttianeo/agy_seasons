@@ -7,10 +7,10 @@
 <p>Seasonal themes for Antigravity Desktop with Spring, Summer, Autumn, and Winter colors and gentle animations around your input box.</p>
 
 <p>
-  <img src="https://img.shields.io/badge/Antigravity-Desktop-6366f1?style=flat-square" alt="Antigravity Desktop" />
-  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square" alt="Node.js 20+" />
-  <img src="https://img.shields.io/badge/Modes-Dark%20%26%20Light-0ea5e9?style=flat-square" alt="Dark & Light" />
-  <img src="https://img.shields.io/badge/License-MITNC--1.0-f59e0b?style=flat-square" alt="License: MITNC-1.0" />
+  <img src="https://img.shields.io/badge/Antigravity-Desktop-6366f1" alt="Antigravity Desktop" />
+  <img src="https://img.shields.io/badge/Node.js-20%2B-339933" alt="Node.js 20+" />
+  <img src="https://img.shields.io/badge/Modes-Dark%20%26%20Light-0ea5e9" alt="Dark & Light" />
+  <img src="https://img.shields.io/badge/License-MITNC--1.0-f59e0b" alt="License: MITNC-1.0" />
 </p>
 
 English | [中文](./README_zh.md)
