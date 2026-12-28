@@ -7,6 +7,7 @@
 <p>适用于 Antigravity Desktop 的四季主题插件，为首页和对话输入框加上春、夏、秋、冬的配色和轻柔动效。</p>
 
 <p>
+  <a href="https://ttianeo.github.io/agy_seasons/"><img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E9%A2%84%E8%A7%88-GitHub%20Pages-ec4899" alt="在线预览" /></a>
   <img src="https://img.shields.io/badge/Antigravity-Desktop-6366f1" alt="Antigravity Desktop" />
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Modes-Dark%20%26%20Light-0ea5e9" alt="Dark & Light" />
@@ -15,7 +16,7 @@
 
 [English](./README.md) | 中文
 
-[安装插件](#安装插件) · [包含的主题](#包含的主题) · [如何启用主题](#如何启用主题) · [自动切换季节](#自动切换季节) · [在对话中调整设置](#在对话中调整设置)
+[在线预览](https://ttianeo.github.io/agy_seasons/) · [安装插件](#安装插件) · [包含的主题](#包含的主题) · [如何启用主题](#如何启用主题) · [自动切换季节](#自动切换季节) · [在对话中调整设置](#在对话中调整设置)
 
 </div>
 

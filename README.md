@@ -7,6 +7,7 @@
 <p>Seasonal themes for Antigravity Desktop with Spring, Summer, Autumn, and Winter colors and gentle animations around your input box.</p>
 
 <p>
+  <a href="https://ttianeo.github.io/agy_seasons/"><img src="https://img.shields.io/badge/Live%20Preview-GitHub%20Pages-ec4899" alt="Live Preview" /></a>
   <img src="https://img.shields.io/badge/Antigravity-Desktop-6366f1" alt="Antigravity Desktop" />
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Modes-Dark%20%26%20Light-0ea5e9" alt="Dark & Light" />
@@ -15,7 +16,7 @@
 
 English | [中文](./README_zh.md)
 
-[Installation](#installation) · [Themes](#themes) · [How to Apply](#how-to-apply) · [Automatic Seasons](#automatic-seasons) · [Chat Commands](#chat-commands)
+[Live Preview](https://ttianeo.github.io/agy_seasons/) · [Installation](#installation) · [Themes](#themes) · [How to Apply](#how-to-apply) · [Automatic Seasons](#automatic-seasons) · [Chat Commands](#chat-commands)
 
 </div>
 
