@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Antigravity-Desktop-6366f1" alt="Antigravity Desktop" />
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Modes-Dark%20%26%20Light-0ea5e9" alt="Dark & Light" />
-  <img src="https://img.shields.io/badge/License-MITNC--1.0-f59e0b" alt="License: MITNC-1.0" />
+  <img src="https://img.shields.io/badge/License-MITNC--1.1-f59e0b" alt="License: MITNC-1.1" />
 </p>
 
 English | [中文](./README_zh.md)
@@ -104,4 +104,4 @@ To turn off the seasonal theme, go to **Settings > Appearance > Preset** and cho
 
 ## License
 
-Released under the [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE).
+Released under the [MIT + No Capture License (MITNC-1.1)](./LICENSE).
