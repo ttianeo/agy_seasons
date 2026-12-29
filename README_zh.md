@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Antigravity-Desktop-6366f1" alt="Antigravity Desktop" />
   <img src="https://img.shields.io/badge/Node.js-20%2B-339933" alt="Node.js 20+" />
   <img src="https://img.shields.io/badge/Modes-Dark%20%26%20Light-0ea5e9" alt="Dark & Light" />
-  <img src="https://img.shields.io/badge/License-MITNC--1.0-f59e0b" alt="License: MITNC-1.0" />
+  <img src="https://img.shields.io/badge/License-MITNC--1.1-f59e0b" alt="License: MITNC-1.1" />
 </p>
 
 [English](./README.md) | 中文
@@ -104,4 +104,4 @@ npm run install-plugin
 
 ## 许可证
 
-本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE) 许可证。
+本项目采用 [MIT + No Capture License (MITNC-1.1)](./LICENSE) 许可证。
