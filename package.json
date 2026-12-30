@@ -1,6 +1,6 @@
 {
   "name": "@tianeo/agy-seasons",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Four Seasons Composer theme plugin for Antigravity Desktop.",
   "bin": {
