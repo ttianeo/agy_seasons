@@ -82,13 +82,15 @@ export function buildPanelHtml(options = {}) {
     :root {
       color-scheme: light dark;
       --bg: var(--color-background-primary, #ffffff);
-      --bg-subtle: var(--color-background-secondary, #f5f6f8);
-      --bg-hover: var(--color-background-tertiary, #eceef2);
+      --card-bg: var(--color-background-secondary, #f7f8fa);
+      --control-bg: var(--color-background-primary, #ffffff);
+      --control-hover: var(--color-background-tertiary, #eceef2);
       --fg: var(--color-text-primary, #1b1f24);
       --fg-muted: var(--color-text-secondary, #59636e);
       --fg-faint: var(--color-text-tertiary, #7a828c);
       --border: var(--color-border-primary, rgba(31, 35, 40, 0.14));
       --border-soft: var(--color-border-secondary, rgba(31, 35, 40, 0.08));
+      --card-shadow: 0 8px 28px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
       --ring: var(--color-ring-primary, #6366f1);
       --font: var(--font-sans, "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif);
       --font-code: var(--font-mono, ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace);
@@ -98,25 +100,29 @@ export function buildPanelHtml(options = {}) {
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
         --bg: var(--color-background-primary, #14161a);
-        --bg-subtle: var(--color-background-secondary, #1c1f26);
-        --bg-hover: var(--color-background-tertiary, #252932);
+        --card-bg: var(--color-background-secondary, #1b1e25);
+        --control-bg: var(--color-background-primary, #14161a);
+        --control-hover: var(--color-background-tertiary, #252932);
         --fg: var(--color-text-primary, #eef1f6);
         --fg-muted: var(--color-text-secondary, #9aa4b2);
         --fg-faint: var(--color-text-tertiary, #758091);
-        --border: var(--color-border-primary, rgba(255, 255, 255, 0.14));
+        --border: var(--color-border-primary, rgba(255, 255, 255, 0.13));
         --border-soft: var(--color-border-secondary, rgba(255, 255, 255, 0.08));
+        --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.22);
       }
     }
 
     [data-theme="dark"] {
       --bg: var(--color-background-primary, #14161a);
-      --bg-subtle: var(--color-background-secondary, #1c1f26);
-      --bg-hover: var(--color-background-tertiary, #252932);
+      --card-bg: var(--color-background-secondary, #1b1e25);
+      --control-bg: var(--color-background-primary, #14161a);
+      --control-hover: var(--color-background-tertiary, #252932);
       --fg: var(--color-text-primary, #eef1f6);
       --fg-muted: var(--color-text-secondary, #9aa4b2);
       --fg-faint: var(--color-text-tertiary, #758091);
-      --border: var(--color-border-primary, rgba(255, 255, 255, 0.14));
+      --border: var(--color-border-primary, rgba(255, 255, 255, 0.13));
       --border-soft: var(--color-border-secondary, rgba(255, 255, 255, 0.08));
+      --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.22);
     }
 
     [data-season="spring"] { --season-accent: #ec78a6; }
@@ -126,9 +132,18 @@ export function buildPanelHtml(options = {}) {
 
     * { box-sizing: border-box; }
 
-    html, body {
+    html {
       margin: 0;
       padding: 0;
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: clamp(12px, 3.5vw, 28px);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
       background: var(--bg);
       color: var(--fg);
       font-family: var(--font);
@@ -144,18 +159,27 @@ export function buildPanelHtml(options = {}) {
     }
 
     .panel {
-      padding: 16px 18px 18px;
-      max-width: 440px;
+      margin: auto;
+      width: 100%;
+      max-width: 480px;
+      container-type: inline-size;
+      container-name: panel;
+      padding: clamp(16px, 4vw, 22px);
+      border-radius: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--card-shadow);
       display: flex;
       flex-direction: column;
-      gap: 15px;
+      gap: 16px;
     }
 
     .header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px 10px;
     }
 
     .title-wrap {
@@ -192,14 +216,14 @@ export function buildPanelHtml(options = {}) {
       line-height: 1.25;
       letter-spacing: 0.005em;
       font-variant-numeric: tabular-nums;
-      background: var(--bg-subtle);
+      background: var(--control-bg);
       border: 1px solid var(--border);
       color: var(--fg);
       white-space: nowrap;
     }
 
     .meta {
-      margin: -9px 0 0;
+      margin: -10px 0 0;
       font-size: 12px;
       line-height: 1.45;
       font-variant-numeric: tabular-nums;
@@ -226,26 +250,59 @@ export function buildPanelHtml(options = {}) {
     }
 
     .seg {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
       gap: 6px;
     }
 
-    .seg-2 {
-      display: grid;
+    /* Season: Auto spans top + 2x2 seasons on narrow panes; Auto + 4x1 on medium; 5x1 on wide */
+    .seg-season {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
+    }
+
+    .seg-season .btn-auto {
+      grid-column: 1 / -1;
+    }
+
+    @container panel (min-width: 330px) {
+      .seg-season {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @container panel (min-width: 420px) {
+      .seg-season {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .seg-season .btn-auto {
+        grid-column: auto;
+      }
+    }
+
+    /* Calendar: stacked on narrow panes, 3 equal columns on medium/wide */
+    .seg-calendar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    @container panel (min-width: 340px) {
+      .seg-calendar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    /* Hemisphere: always 2 equal columns */
+    .seg-hemisphere {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .btn {
       appearance: none;
       border: 1px solid var(--border);
-      background: var(--bg-subtle);
+      background: var(--control-bg);
       color: var(--fg);
-      border-radius: 8px;
-      padding: 7px 11px;
-      min-height: 32px;
-      flex: 1 0 auto;
+      border-radius: 9px;
+      padding: 7px 8px;
+      min-height: 34px;
+      width: 100%;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 500;
@@ -261,7 +318,7 @@ export function buildPanelHtml(options = {}) {
     }
 
     .btn:hover:not(:disabled) {
-      background: var(--bg-hover);
+      background: var(--control-hover);
     }
 
     .btn:focus-visible {
@@ -276,7 +333,7 @@ export function buildPanelHtml(options = {}) {
 
     .btn[aria-pressed="true"] {
       border-color: var(--season-accent);
-      background: color-mix(in srgb, var(--season-accent) 16%, var(--bg-subtle));
+      background: color-mix(in srgb, var(--season-accent) 16%, var(--control-bg));
       font-weight: 600;
     }
 
@@ -324,8 +381,8 @@ export function buildPanelHtml(options = {}) {
 
     <section class="group" aria-label="Season">
       <span class="group-label">Season</span>
-      <div class="seg seg-5" role="group" aria-label="Season selection">
-        <button type="button" class="btn" data-key="override" data-val="auto" aria-pressed="false">Auto</button>
+      <div class="seg seg-season" role="group" aria-label="Season selection">
+        <button type="button" class="btn btn-auto" data-key="override" data-val="auto" aria-pressed="false">Auto</button>
         <button type="button" class="btn" data-key="override" data-val="spring" aria-pressed="false"><span class="dot dot-spring" aria-hidden="true"></span>Spring</button>
         <button type="button" class="btn" data-key="override" data-val="summer" aria-pressed="false"><span class="dot dot-summer" aria-hidden="true"></span>Summer</button>
         <button type="button" class="btn" data-key="override" data-val="autumn" aria-pressed="false"><span class="dot dot-autumn" aria-hidden="true"></span>Autumn</button>
@@ -335,7 +392,7 @@ export function buildPanelHtml(options = {}) {
 
     <section id="calendar-group" class="group" aria-label="Auto Calendar">
       <span class="group-label">Calendar</span>
-      <div class="seg seg-3" role="group" aria-label="Calendar rule">
+      <div class="seg seg-calendar" role="group" aria-label="Calendar rule">
         <button type="button" class="btn" data-key="calendar" data-val="meteorological" aria-pressed="false">Meteorological</button>
         <button type="button" class="btn" data-key="calendar" data-val="solar-terms" aria-pressed="false">24 Solar Terms</button>
         <button type="button" class="btn" data-key="calendar" data-val="astronomical" aria-pressed="false">Astronomical</button>
@@ -344,7 +401,7 @@ export function buildPanelHtml(options = {}) {
 
     <section id="hemisphere-group" class="group" aria-label="Hemisphere">
       <span class="group-label">Hemisphere</span>
-      <div class="seg seg-2" role="group" aria-label="Hemisphere">
+      <div class="seg seg-hemisphere" role="group" aria-label="Hemisphere">
         <button type="button" class="btn" data-key="hemisphere" data-val="north" aria-pressed="false">North</button>
         <button type="button" class="btn" data-key="hemisphere" data-val="south" aria-pressed="false">South</button>
       </div>
