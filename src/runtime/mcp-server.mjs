@@ -28,6 +28,7 @@ export const PANEL_RESOURCE_URI = 'ui://agy-seasons/panel.html';
 export const PANEL_MIME_TYPE = 'text/html;profile=mcp-app';
 
 const DEFAULT_PROTOCOL_VERSION = '2025-03-26';
+const INITIAL_STATE_TOKEN = '/*__AGY_SEASONS_INITIAL_STATE__*/null';
 
 const SEASON_LABELS = Object.freeze({
   spring: 'Spring',
@@ -41,6 +42,15 @@ const CALENDAR_LABELS = Object.freeze({
   'solar-terms': '24 Solar Terms',
   astronomical: 'Astronomical',
 });
+
+function serializeInlineState(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
 
 function resolvePluginRoot(explicitRoot) {
   if (explicitRoot && explicitRoot !== '${PLUGIN_ROOT}') {
@@ -81,9 +91,9 @@ function readPanelHtml(pluginRoot) {
   return fs.readFileSync(htmlPath, 'utf8');
 }
 
-function buildPanelPayload(status, applyResult = null) {
+function buildPanelPayload(status, version, applyResult = null) {
   return {
-    version: readPluginVersion(status.pluginRoot),
+    version,
     config: status.config,
     resolved: status.resolved,
     autoPresetOnDisk: status.autoPresetOnDisk,
@@ -112,6 +122,33 @@ function formatSummaryText(payload, wasUpdated = false) {
  */
 export function createMcpHandler(options = {}) {
   const pluginRoot = resolvePluginRoot(options.pluginRoot);
+  const pluginVersion = readPluginVersion(pluginRoot);
+  let cachedPanelTemplate = null;
+
+  function getPanelHtmlWithInitialState() {
+    const overridePath = process.env.AGY_SEASONS_PANEL_HTML;
+    let template;
+    if (overridePath && overridePath.trim().length > 0) {
+      template = readPanelHtml(pluginRoot);
+    } else {
+      if (cachedPanelTemplate === null) {
+        cachedPanelTemplate = readPanelHtml(pluginRoot);
+      }
+      template = cachedPanelTemplate;
+    }
+
+    if (!template.includes(INITIAL_STATE_TOKEN)) {
+      return template;
+    }
+
+    try {
+      const status = getSeasonStatus({ pluginRoot });
+      const payload = buildPanelPayload(status, pluginVersion);
+      return template.replace(INITIAL_STATE_TOKEN, () => serializeInlineState(payload));
+    } catch {
+      return template;
+    }
+  }
 
   const tools = [
     {
@@ -224,7 +261,7 @@ export function createMcpHandler(options = {}) {
               },
               serverInfo: {
                 name: MCP_SERVER_NAME,
-                version: readPluginVersion(pluginRoot),
+                version: pluginVersion,
               },
             },
           };
@@ -242,7 +279,7 @@ export function createMcpHandler(options = {}) {
 
           if (toolName === 'open_season_panel') {
             const status = getSeasonStatus({ pluginRoot });
-            const payload = buildPanelPayload(status);
+            const payload = buildPanelPayload(status, pluginVersion);
             return {
               jsonrpc: '2.0',
               id,
@@ -262,7 +299,7 @@ export function createMcpHandler(options = {}) {
                 hemisphere: args.hemisphere,
               });
               const status = getSeasonStatus({ pluginRoot });
-              const payload = buildPanelPayload(status, applyResult);
+              const payload = buildPanelPayload(status, pluginVersion, applyResult);
               return {
                 jsonrpc: '2.0',
                 id,
@@ -305,7 +342,7 @@ export function createMcpHandler(options = {}) {
               error: { code: -32002, message: `Resource not found: ${String(uri)}` },
             };
           }
-          const html = readPanelHtml(pluginRoot);
+          const html = getPanelHtmlWithInitialState();
           return {
             jsonrpc: '2.0',
             id,

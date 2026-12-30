@@ -106,10 +106,20 @@ test('MCP App server implements initialize, tools/list, resources/list, resource
     assert.equal(htmlEntry.uri, PANEL_RESOURCE_URI);
     assert.equal(htmlEntry.mimeType, PANEL_MIME_TYPE);
     assert.ok(htmlEntry.text.startsWith('<!DOCTYPE html>'));
-    assert.ok(htmlEntry.text.includes('new App('));
+    assert.ok(
+      Buffer.byteLength(htmlEntry.text, 'utf8') < 32 * 1024,
+      `Panel HTML must stay lightweight (< 32 KiB), got ${Buffer.byteLength(htmlEntry.text, 'utf8')} bytes`,
+    );
+    const scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(htmlEntry.text);
+    assert.ok(scriptMatch, 'Expected inline <script> block in panel HTML');
+    assert.doesNotThrow(() => new Function(scriptMatch[1]), 'Inline panel script must parse cleanly');
+    assert.ok(htmlEntry.text.includes('ui/initialize'));
     assert.ok(htmlEntry.text.includes('applyHostFonts'));
     assert.ok(htmlEntry.text.includes('applyHostStyleVariables'));
     assert.ok(htmlEntry.text.includes('update_season_settings'));
+    // Live initial state is pre-injected on resources/read for instant frame-0 render
+    assert.equal(htmlEntry.text.includes('/*__AGY_SEASONS_INITIAL_STATE__*/null'), false);
+    assert.ok(htmlEntry.text.includes('"autoPresetOnDisk"'));
     assert.equal(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(htmlEntry.text), false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

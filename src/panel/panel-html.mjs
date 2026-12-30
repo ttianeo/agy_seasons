@@ -1,65 +1,34 @@
 /**
- * Generates the self-contained HTML document (`assets/panel.html`) for the
- * lightweight Four Seasons Composer MCP App control panel.
+ * Generates the self-contained, ultra-lightweight HTML document (`assets/panel.html`)
+ * for the Four Seasons Composer MCP App control panel (SEP-1865).
  *
- * Uses the vendored official `@modelcontextprotocol/ext-apps` browser bundle
- * (`src/panel/vendor/ext-apps.mjs`, MIT license) inline so the panel works
- * strictly under Antigravity's default CSP (`default-src 'none'`) with zero
- * runtime dependencies or network requests.
+ * Designed for instant first paint:
+ * - Zero external dependencies and zero heavy schema/runtime bundles (~10 KiB total).
+ * - Supports server-side initial state injection via `INITIAL_STATE_TOKEN` so frame 0
+ *   renders the active season immediately without waiting for postMessage round-trips.
+ * - Speaks the exact SEP-1865 JSON-RPC 2.0 postMessage protocol (`2026-01-26`),
+ *   handling `ui/initialize`, `ui/notifications/initialized`, `ping`,
+ *   `ui/resource-teardown`, `ui/notifications/host-context-changed`,
+ *   `ui/notifications/tool-input`, `ui/notifications/tool-result`, `tools/call`,
+ *   and inline-only `ui/notifications/size-changed` without layout thrash.
  */
-
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { readPackageVersion } from '../templates/plugin-manifest.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const EXT_APPS_BUNDLE_PATH = path.join(__dirname, 'vendor', 'ext-apps.mjs');
-
-const REQUIRED_SDK_EXPORTS = [
-  'App',
-  'applyDocumentTheme',
-  'applyHostFonts',
-  'applyHostStyleVariables',
-];
+export const INITIAL_STATE_TOKEN = '/*__AGY_SEASONS_INITIAL_STATE__*/null';
 
 /**
- * Wrap the vendored ESM `@modelcontextprotocol/ext-apps` bundle into an inline
- * IIFE returning `{ App, applyDocumentTheme, applyHostStyleVariables }`.
- *
- * @param {string} [bundlePath]
+ * Safely serialize an initial state object for inline `<script>` injection.
+ * @param {unknown} value
  * @returns {string}
  */
-export function buildInlineExtAppsRuntime(bundlePath = EXT_APPS_BUNDLE_PATH) {
-  const raw = fs.readFileSync(bundlePath, 'utf8').replace(/\r\n/g, '\n').trim();
-  const exportMatch = /export\s*\{([^}]+)\}\s*;?\s*$/.exec(raw);
-  if (!exportMatch) {
-    throw new Error(`Expected trailing export block in ${bundlePath}`);
-  }
-
-  const exportMap = new Map();
-  for (const part of exportMatch[1].split(',')) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const aliasMatch = /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(trimmed);
-    if (aliasMatch) {
-      exportMap.set(aliasMatch[2], aliasMatch[1]);
-    } else {
-      exportMap.set(trimmed, trimmed);
-    }
-  }
-
-  for (const name of REQUIRED_SDK_EXPORTS) {
-    if (!exportMap.has(name)) {
-      throw new Error(`Missing required export "${name}" in ${bundlePath}`);
-    }
-  }
-
-  const body = raw.slice(0, exportMatch.index).trimEnd();
-  const returnEntries = REQUIRED_SDK_EXPORTS.map((name) => `${name}:${exportMap.get(name)}`).join(',');
-  const wrapped = `const {${REQUIRED_SDK_EXPORTS.join(',')}}=(()=>{${body}\nreturn {${returnEntries}};})();`;
-  return wrapped.replace(/<\/script/gi, '<\\/script');
+export function serializeInlineState(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 }
 
 /**
@@ -70,7 +39,6 @@ export function buildInlineExtAppsRuntime(bundlePath = EXT_APPS_BUNDLE_PATH) {
  */
 export function buildPanelHtml(options = {}) {
   const version = options.version ?? readPackageVersion();
-  const sdkRuntime = buildInlineExtAppsRuntime();
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -93,7 +61,6 @@ export function buildPanelHtml(options = {}) {
       --card-shadow: 0 8px 28px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
       --ring: var(--color-ring-primary, #6366f1);
       --font: var(--font-sans, "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif);
-      --font-code: var(--font-mono, ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace);
       --season-accent: #79c0f8;
     }
 
@@ -141,8 +108,7 @@ export function buildPanelHtml(options = {}) {
     body {
       margin: 0;
       padding: clamp(12px, 3.5vw, 28px);
-      min-height: 100vh;
-      min-height: 100dvh;
+      min-height: 100%;
       display: flex;
       background: var(--bg);
       color: var(--fg);
@@ -153,7 +119,6 @@ export function buildPanelHtml(options = {}) {
       letter-spacing: -0.006em;
       font-optical-sizing: auto;
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-      text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
@@ -314,7 +279,7 @@ export function buildPanelHtml(options = {}) {
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
+      transition: background 120ms ease, border-color 120ms ease;
     }
 
     .btn:hover:not(:disabled) {
@@ -369,15 +334,15 @@ export function buildPanelHtml(options = {}) {
   </style>
 </head>
 <body data-season="winter">
-  <main class="panel" aria-label="Four Seasons Composer Control Panel">
+  <main id="panel" class="panel" aria-label="Four Seasons Composer Control Panel">
     <header class="header">
       <div class="title-wrap">
         <span class="accent-dot" aria-hidden="true"></span>
         <h1 class="title">Four Seasons</h1>
       </div>
-      <span id="status-badge" class="badge">Loading...</span>
+      <span id="status-badge" class="badge">Syncing...</span>
     </header>
-    <p id="meta-line" class="meta">Reading current season state...</p>
+    <p id="meta-line" class="meta">Four Seasons Composer</p>
 
     <section class="group" aria-label="Season">
       <span class="group-label">Season</span>
@@ -408,153 +373,314 @@ export function buildPanelHtml(options = {}) {
     </section>
 
     <footer id="feedback" class="footer" role="status" aria-live="polite">
-      Click any option to update Four Seasons (Auto).
+      Applies to Four Seasons (Auto). Re-click Apply in Themes if colors do not refresh.
     </footer>
   </main>
 
-  <script type="module">
-    ${sdkRuntime}
+  <script>
+    (() => {
+      const APP_INFO = { name: 'Four Seasons', version: ${JSON.stringify(version)} };
+      const PROTOCOL_VERSION = '2026-01-26';
+      const INITIAL_STATE = ${INITIAL_STATE_TOKEN};
 
-    const SEASON_TITLES = {
-      spring: 'Spring',
-      summer: 'Summer',
-      autumn: 'Autumn',
-      winter: 'Winter',
-    };
+      const SEASON_TITLES = {
+        spring: 'Spring',
+        summer: 'Summer',
+        autumn: 'Autumn',
+        winter: 'Winter',
+      };
 
-    const badgeEl = document.getElementById('status-badge');
-    const metaEl = document.getElementById('meta-line');
-    const feedbackEl = document.getElementById('feedback');
-    const calendarGroupEl = document.getElementById('calendar-group');
-    const hemisphereGroupEl = document.getElementById('hemisphere-group');
-    const buttons = Array.from(document.querySelectorAll('button[data-key]'));
+      const panelEl = document.getElementById('panel');
+      const badgeEl = document.getElementById('status-badge');
+      const metaEl = document.getElementById('meta-line');
+      const feedbackEl = document.getElementById('feedback');
+      const calendarGroupEl = document.getElementById('calendar-group');
+      const hemisphereGroupEl = document.getElementById('hemisphere-group');
+      const buttons = Array.from(document.querySelectorAll('button[data-key]'));
 
-    let currentState = null;
-    let busy = false;
-    let connected = false;
+      let currentState = null;
+      let busy = false;
+      let connected = false;
+      let inlineResizeObserver = null;
+      let lastReportedWidth = 0;
+      let lastReportedHeight = 0;
 
-    function setFeedback(text, isError = false) {
-      feedbackEl.textContent = text;
-      feedbackEl.classList.toggle('error', Boolean(isError));
-    }
-
-    function setBusy(nextBusy) {
-      busy = nextBusy;
-      for (const btn of buttons) {
-        btn.disabled = nextBusy;
-      }
-    }
-
-    function render(data, note) {
-      if (!data || !data.config || !data.resolved) return;
-      currentState = data;
-
-      const season = data.resolved.season;
-      const seasonTitle = SEASON_TITLES[season] || season;
-      const isAuto = data.config.override === 'auto';
-
-      document.body.dataset.season = season;
-      badgeEl.textContent = isAuto ? seasonTitle + ' (Auto)' : seasonTitle + ' (Pinned)';
-
-      const term = data.resolved.solarTerm?.name ? ' · ' + data.resolved.solarTerm.name : '';
-      metaEl.textContent = (data.resolved.dateIso || '') + term;
-
-      calendarGroupEl.classList.toggle('dimmed', !isAuto);
-      hemisphereGroupEl.classList.toggle('dimmed', !isAuto);
-
-      for (const btn of buttons) {
-        const key = btn.dataset.key;
-        const val = btn.dataset.val;
-        const active = data.config[key] === val;
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      function applyDocumentTheme(theme) {
+        if (theme !== 'light' && theme !== 'dark') return;
+        const root = document.documentElement;
+        root.setAttribute('data-theme', theme);
+        root.style.colorScheme = theme;
       }
 
-      if (note) {
-        setFeedback(note, false);
-      } else {
-        setFeedback('Applies to Four Seasons (Auto). Re-click Apply in Themes if colors do not refresh.');
-      }
-    }
-
-    function applyHostContext(ctx) {
-      if (!ctx) return;
-      if (ctx.theme) applyDocumentTheme(ctx.theme);
-      if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
-      if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
-    }
-
-    const app = new App({ name: 'Four Seasons', version: ${JSON.stringify(version)} }, {});
-
-    app.ontoolinput = () => {
-      if (!currentState) {
-        badgeEl.textContent = 'Syncing...';
-      }
-    };
-
-    app.ontoolresult = (result) => {
-      if (result?.isError) {
-        const msg = result.content?.[0]?.text || 'Failed to load season status.';
-        setFeedback(msg, true);
-        return;
-      }
-      if (result?.structuredContent) {
-        render(result.structuredContent);
-      }
-    };
-
-    app.onhostcontextchanged = (ctx) => {
-      applyHostContext(ctx);
-    };
-
-    async function updateSetting(key, val) {
-      if (busy) return;
-      if (currentState?.config?.[key] === val) return;
-      if (!connected) {
-        setFeedback('Not connected to Antigravity host.', true);
-        return;
+      function applyHostFonts(fontCss) {
+        if (typeof fontCss !== 'string' || !fontCss) return;
+        let styleEl = document.getElementById('__mcp-host-fonts');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = '__mcp-host-fonts';
+          document.head.appendChild(styleEl);
+        }
+        if (styleEl.textContent !== fontCss) {
+          styleEl.textContent = fontCss;
+        }
       }
 
-      setBusy(true);
-      setFeedback('Updating...');
-      try {
-        const result = await app.callServerTool({
-          name: 'update_season_settings',
-          arguments: { [key]: val },
+      function applyHostStyleVariables(vars) {
+        if (!vars || typeof vars !== 'object') return;
+        const root = document.documentElement;
+        for (const [key, val] of Object.entries(vars)) {
+          if (val !== undefined && val !== null) {
+            root.style.setProperty(key, String(val));
+          }
+        }
+      }
+
+      function applyHostContext(ctx) {
+        if (!ctx || typeof ctx !== 'object') return;
+        if (ctx.theme) applyDocumentTheme(ctx.theme);
+        if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
+        if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+        // Only send size-changed notifications in inline mode (never thrash layout in side pane)
+        if (ctx.containerDimensions?.maxHeight) {
+          setupInlineAutoResize();
+        }
+      }
+
+      function setFeedback(text, isError = false) {
+        feedbackEl.textContent = text;
+        feedbackEl.classList.toggle('error', Boolean(isError));
+      }
+
+      function setBusy(nextBusy) {
+        busy = nextBusy;
+        for (const btn of buttons) {
+          btn.disabled = nextBusy;
+        }
+      }
+
+      function render(data, note) {
+        if (!data || !data.config || !data.resolved) return;
+        currentState = data;
+
+        const season = data.resolved.season;
+        const seasonTitle = SEASON_TITLES[season] || season;
+        const isAuto = data.config.override === 'auto';
+
+        document.body.dataset.season = season;
+        badgeEl.textContent = isAuto ? seasonTitle + ' (Auto)' : seasonTitle + ' (Pinned)';
+
+        const term = data.resolved.solarTerm?.name ? ' · ' + data.resolved.solarTerm.name : '';
+        metaEl.textContent = (data.resolved.dateIso || '') + term;
+
+        calendarGroupEl.classList.toggle('dimmed', !isAuto);
+        hemisphereGroupEl.classList.toggle('dimmed', !isAuto);
+
+        for (const btn of buttons) {
+          const key = btn.dataset.key;
+          const val = btn.dataset.val;
+          btn.setAttribute('aria-pressed', data.config[key] === val ? 'true' : 'false');
+        }
+
+        if (note) {
+          setFeedback(note, false);
+        } else {
+          setFeedback('Applies to Four Seasons (Auto). Re-click Apply in Themes if colors do not refresh.');
+        }
+      }
+
+      // Hydrate synchronously on frame 0 if the server embedded live state
+      if (INITIAL_STATE) {
+        render(INITIAL_STATE);
+      }
+
+      // Lightweight SEP-1865 JSON-RPC 2.0 postMessage bridge
+      let nextRpcId = 1;
+      const pending = new Map();
+      const hasHost = window.parent && window.parent !== window;
+
+      function postToHost(payload) {
+        if (!hasHost) return;
+        window.parent.postMessage(payload, '*');
+      }
+
+      function notifyHost(method, params) {
+        const msg = params === undefined
+          ? { jsonrpc: '2.0', method }
+          : { jsonrpc: '2.0', method, params };
+        postToHost(msg);
+      }
+
+      function requestHost(method, params, timeoutMs = 10000) {
+        if (!hasHost) {
+          return Promise.reject(new Error('No Antigravity host window.'));
+        }
+        const id = nextRpcId++;
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            pending.delete(id);
+            reject(new Error('Host request timed out: ' + method));
+          }, timeoutMs);
+          pending.set(id, {
+            resolve(val) {
+              clearTimeout(timer);
+              resolve(val);
+            },
+            reject(err) {
+              clearTimeout(timer);
+              reject(err);
+            },
+          });
+          postToHost({ jsonrpc: '2.0', id, method, params });
         });
-        if (result?.isError) {
-          const errText = result.content?.[0]?.text || 'Failed to update settings.';
-          setFeedback(errText, true);
+      }
+
+      function reportInlineSize() {
+        const rect = panelEl.getBoundingClientRect();
+        const style = getComputedStyle(document.body);
+        const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+        const width = Math.ceil(window.innerWidth);
+        const height = Math.ceil(rect.height + padY);
+        if (width !== lastReportedWidth || height !== lastReportedHeight) {
+          lastReportedWidth = width;
+          lastReportedHeight = height;
+          notifyHost('ui/notifications/size-changed', { width, height });
+        }
+      }
+
+      function setupInlineAutoResize() {
+        if (inlineResizeObserver || typeof ResizeObserver !== 'function') return;
+        let scheduled = false;
+        const schedule = () => {
+          if (scheduled) return;
+          scheduled = true;
+          requestAnimationFrame(() => {
+            scheduled = false;
+            reportInlineSize();
+          });
+        };
+        schedule();
+        inlineResizeObserver = new ResizeObserver(schedule);
+        inlineResizeObserver.observe(panelEl);
+      }
+
+      window.addEventListener('message', (event) => {
+        if (hasHost && event.source !== window.parent) return;
+        const msg = event.data;
+        if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0') return;
+
+        // Response to an outgoing request
+        if (msg.id !== undefined && msg.method === undefined) {
+          const entry = pending.get(msg.id);
+          if (!entry) return;
+          pending.delete(msg.id);
+          if (msg.error) {
+            entry.reject(new Error(msg.error.message || 'Host error'));
+          } else {
+            entry.resolve(msg.result);
+          }
           return;
         }
-        if (result?.structuredContent) {
-          const nextSeason = SEASON_TITLES[result.structuredContent.resolved?.season] || '';
-          const note = result.structuredContent.changed
-            ? 'Updated Four Seasons (Auto) to ' + nextSeason + '. Re-click Apply in Themes if needed.'
-            : 'Saved. Active season: ' + nextSeason + '.';
-          render(result.structuredContent, note);
+
+        // Incoming request from host (e.g. ping, ui/resource-teardown)
+        if (msg.id !== undefined && typeof msg.method === 'string') {
+          if (msg.method === 'ping' || msg.method === 'ui/resource-teardown') {
+            postToHost({ jsonrpc: '2.0', id: msg.id, result: {} });
+          } else {
+            postToHost({
+              jsonrpc: '2.0',
+              id: msg.id,
+              error: { code: -32601, message: 'Method not found: ' + msg.method },
+            });
+          }
+          return;
         }
-      } catch (err) {
-        setFeedback(err instanceof Error ? err.message : 'Update failed.', true);
-      } finally {
-        setBusy(false);
-      }
-    }
 
-    for (const btn of buttons) {
-      btn.addEventListener('click', () => {
-        updateSetting(btn.dataset.key, btn.dataset.val);
+        // Incoming notification from host
+        if (typeof msg.method === 'string') {
+          const params = msg.params;
+          if (msg.method === 'ui/notifications/host-context-changed') {
+            applyHostContext(params);
+          } else if (msg.method === 'ui/notifications/tool-input') {
+            if (!currentState) {
+              badgeEl.textContent = 'Syncing...';
+            }
+          } else if (msg.method === 'ui/notifications/tool-result') {
+            if (params?.isError) {
+              setFeedback(params.content?.[0]?.text || 'Failed to load season status.', true);
+            } else if (params?.structuredContent) {
+              render(params.structuredContent);
+            }
+          } else if (msg.method === 'ui/notifications/tool-cancelled') {
+            setBusy(false);
+          }
+        }
       });
-    }
 
-    try {
-      await app.connect();
-      connected = true;
-      applyHostContext(app.getHostContext());
-    } catch {
-      badgeEl.textContent = 'Standalone';
-      metaEl.textContent = 'Open inside Antigravity Desktop to control seasons.';
-      setFeedback('Waiting for Antigravity host connection.');
-    }
+      async function updateSetting(key, val) {
+        if (busy) return;
+        if (currentState?.config?.[key] === val) return;
+        if (!connected) {
+          setFeedback('Not connected to Antigravity host.', true);
+          return;
+        }
+
+        setBusy(true);
+        setFeedback('Updating...');
+        try {
+          const result = await requestHost('tools/call', {
+            name: 'update_season_settings',
+            arguments: { [key]: val },
+          });
+          if (result?.isError) {
+            setFeedback(result.content?.[0]?.text || 'Failed to update settings.', true);
+            return;
+          }
+          if (result?.structuredContent) {
+            const nextSeason = SEASON_TITLES[result.structuredContent.resolved?.season] || '';
+            const note = result.structuredContent.changed
+              ? 'Updated Four Seasons (Auto) to ' + nextSeason + '. Re-click Apply in Themes if needed.'
+              : 'Saved. Active season: ' + nextSeason + '.';
+            render(result.structuredContent, note);
+          }
+        } catch (err) {
+          setFeedback(err instanceof Error ? err.message : 'Update failed.', true);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      for (const btn of buttons) {
+        btn.addEventListener('click', () => {
+          updateSetting(btn.dataset.key, btn.dataset.val);
+        });
+      }
+
+      if (hasHost) {
+        requestHost('ui/initialize', {
+          appCapabilities: {},
+          appInfo: APP_INFO,
+          protocolVersion: PROTOCOL_VERSION,
+        })
+          .then((initResult) => {
+            connected = true;
+            if (initResult?.hostContext) {
+              applyHostContext(initResult.hostContext);
+            }
+            notifyHost('ui/notifications/initialized');
+          })
+          .catch(() => {
+            if (!currentState) {
+              badgeEl.textContent = 'Offline';
+              metaEl.textContent = 'Open inside Antigravity Desktop to control seasons.';
+            }
+            setFeedback('Unable to connect to Antigravity host.', true);
+          });
+      } else if (!currentState) {
+        badgeEl.textContent = 'Standalone';
+        metaEl.textContent = 'Open inside Antigravity Desktop to control seasons.';
+        setFeedback('Waiting for Antigravity host connection.');
+      }
+    })();
   </script>
 </body>
 </html>
