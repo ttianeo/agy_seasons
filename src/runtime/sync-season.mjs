@@ -58,7 +58,7 @@ const DEFAULT_CONFIG = Object.freeze({
 
 export function getDefaultPluginRoot() {
   const envRoot = process.env.PLUGIN_ROOT;
-  if (envRoot && fs.existsSync(path.join(envRoot, 'themes'))) {
+  if (envRoot && envRoot !== '${PLUGIN_ROOT}' && fs.existsSync(path.join(envRoot, 'themes'))) {
     return path.resolve(envRoot);
   }
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -70,7 +70,7 @@ function getStateConfigPath(pluginRoot) {
 
 function getPluginDataConfigPath() {
   const pluginData = process.env.PLUGIN_DATA;
-  if (pluginData && pluginData.trim().length > 0) {
+  if (pluginData && pluginData.trim().length > 0 && pluginData.trim() !== '${PLUGIN_DATA}') {
     return path.join(path.resolve(pluginData), 'season-config.json');
   }
   return null;

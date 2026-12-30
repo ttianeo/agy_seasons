@@ -34,6 +34,7 @@ import {
   ALLOWED_PLUGIN_MANIFEST_FIELDS,
   readPackageVersion,
 } from '../src/templates/plugin-manifest.mjs';
+import { MCP_SERVER_NAME, PANEL_ASSET_REL_PATH } from '../src/templates/mcp-config.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_BUNDLE_DIR = path.resolve(__dirname, '..', 'dist', 'agy-seasons');
@@ -765,6 +766,49 @@ export function validatePluginBundle(bundleDir = DEFAULT_BUNDLE_DIR) {
     }
   }
 
+  // 2b. Validate mcp_config.json, scripts/mcp-server.mjs, and assets/panel.html
+  const mcpConfigPath = path.join(bundleDir, 'mcp_config.json');
+  if (!fs.existsSync(mcpConfigPath)) {
+    errors.push('Missing mcp_config.json');
+  } else {
+    try {
+      const mcpConfig = JSON.parse(fs.readFileSync(mcpConfigPath, 'utf8'));
+      const server = mcpConfig?.mcpServers?.[MCP_SERVER_NAME];
+      if (!server || typeof server !== 'object') {
+        errors.push(`mcp_config.json: missing mcpServers["${MCP_SERVER_NAME}"] definition`);
+      } else {
+        if (server.command !== 'node') {
+          errors.push(`mcp_config.json: expected command "node", got "${server.command}"`);
+        }
+        if (!Array.isArray(server.args) || !server.args.includes('${PLUGIN_ROOT}/scripts/mcp-server.mjs')) {
+          errors.push('mcp_config.json: args must include "${PLUGIN_ROOT}/scripts/mcp-server.mjs"');
+        }
+      }
+      const mcpScript = resolveSafePluginAsset(bundleDir, 'scripts/mcp-server.mjs');
+      if (!mcpScript.ok) {
+        errors.push(`mcp_config.json server script: ${mcpScript.reason}`);
+      }
+      const panelAsset = resolveSafePluginAsset(bundleDir, PANEL_ASSET_REL_PATH);
+      if (!panelAsset.ok) {
+        errors.push(`MCP App panel HTML: ${panelAsset.reason}`);
+      } else {
+        const panelBuf = fs.readFileSync(panelAsset.fullPath);
+        if (panelBuf.length === 0 || panelBuf.length > 10 * 1024 * 1024) {
+          errors.push(`${PANEL_ASSET_REL_PATH}: size must be in (0, 10 MiB] (got ${panelBuf.length} bytes)`);
+        }
+        const panelText = panelBuf.toString('utf8');
+        if (!/^<!DOCTYPE html>/i.test(panelText.trimStart())) {
+          errors.push(`${PANEL_ASSET_REL_PATH}: must start with <!DOCTYPE html>`);
+        }
+        if (/<script[^>]+src\s*=/i.test(panelText) || /<link[^>]+href\s*=\s*['"]https?:/i.test(panelText)) {
+          errors.push(`${PANEL_ASSET_REL_PATH}: must be self-contained with zero external script/link URLs`);
+        }
+      }
+    } catch (err) {
+      errors.push(`mcp_config.json: invalid JSON: ${err.message}`);
+    }
+  }
+
   // 3. Validate skills/season-control/SKILL.md
   const skillPath = path.join(bundleDir, 'skills', 'season-control', 'SKILL.md');
   if (!fs.existsSync(skillPath)) {
@@ -932,8 +976,11 @@ export function validatePluginBundle(bundleDir = DEFAULT_BUNDLE_DIR) {
   const strictNoCjkPaths = [
     'plugin.json',
     'hooks.json',
+    'mcp_config.json',
     'skills/season-control/SKILL.md',
     'scripts/sync-season.mjs',
+    'scripts/mcp-server.mjs',
+    PANEL_ASSET_REL_PATH,
   ];
   if (fs.existsSync(themesDir)) {
     for (const file of fs.readdirSync(themesDir).filter((f) => f.endsWith('.json')).sort()) {

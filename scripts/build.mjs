@@ -18,7 +18,9 @@ import {
 import { resolveSeason } from '../src/season/resolver.mjs';
 import { buildPluginManifest } from '../src/templates/plugin-manifest.mjs';
 import { buildHooksConfig } from '../src/templates/hooks-config.mjs';
+import { buildMcpConfig } from '../src/templates/mcp-config.mjs';
 import { buildSkillMarkdown } from '../src/templates/skill-template.mjs';
+import { buildPanelHtml } from '../src/panel/panel-html.mjs';
 
 import {
   generateSpringHomeSvg,
@@ -193,14 +195,22 @@ export function buildPlugin(options = {}) {
     }
   }
 
-  // 3. Write plugin.json, hooks.json, skills/season-control/SKILL.md
+  // 3. Write plugin.json, hooks.json, mcp_config.json, skills/season-control/SKILL.md
   writeJson(path.join(outDir, 'plugin.json'), buildPluginManifest());
   writeJson(path.join(outDir, 'hooks.json'), buildHooksConfig());
+  writeJson(path.join(outDir, 'mcp_config.json'), buildMcpConfig());
   writeUtf8(path.join(skillsDir, 'SKILL.md'), buildSkillMarkdown());
 
-  // 4. Bundle self-contained runtime sync script (inlining src/season/resolver.mjs)
+  // 4. Bundle self-contained runtime sync script, MCP App server, and panel HTML
   const runtimeDest = path.join(scriptsDir, 'sync-season.mjs');
   writeUtf8(runtimeDest, bundleRuntimeSyncScript());
+
+  const mcpServerSrc = path.join(REPO_ROOT, 'src', 'runtime', 'mcp-server.mjs');
+  const mcpServerDest = path.join(scriptsDir, 'mcp-server.mjs');
+  fs.copyFileSync(mcpServerSrc, mcpServerDest);
+
+  const panelHtml = buildPanelHtml();
+  writeUtf8(path.join(assetsDir, 'panel.html'), panelHtml);
 
   // 5. Copy LICENSE, README.md, README_zh.md, and docs/assets/ into the plugin bundle
   for (const docName of ['LICENSE', 'README.md', 'README_zh.md']) {
