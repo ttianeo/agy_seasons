@@ -78,6 +78,40 @@ function writeJson(filePath, obj) {
   writeUtf8(filePath, JSON.stringify(obj, null, 2) + '\n');
 }
 
+const RESOLVER_IMPORT_BLOCK_RE =
+  /\/\/ BEGIN_RESOLVER_IMPORT[\r\n][\s\S]*?\/\/ END_RESOLVER_IMPORT/;
+
+/**
+ * Produce a self-contained `sync-season.mjs` by inlining `src/season/resolver.mjs`
+ * in place of the source relative import block.
+ *
+ * @param {string} [resolverSrcPath]
+ * @param {string} [runtimeSrcPath]
+ * @returns {string}
+ */
+export function bundleRuntimeSyncScript(
+  resolverSrcPath = path.join(REPO_ROOT, 'src', 'season', 'resolver.mjs'),
+  runtimeSrcPath = path.join(REPO_ROOT, 'src', 'runtime', 'sync-season.mjs'),
+) {
+  const resolverSource = fs.readFileSync(resolverSrcPath, 'utf8').replace(/\r\n/g, '\n').trim();
+  const runtimeSource = fs.readFileSync(runtimeSrcPath, 'utf8').replace(/\r\n/g, '\n');
+
+  if (!RESOLVER_IMPORT_BLOCK_RE.test(runtimeSource)) {
+    throw new Error(
+      `Missing // BEGIN_RESOLVER_IMPORT ... // END_RESOLVER_IMPORT block in ${runtimeSrcPath}`,
+    );
+  }
+
+  const inlined = [
+    '// BEGIN_INLINED_RESOLVER (bundled from src/season/resolver.mjs)',
+    resolverSource,
+    '// END_INLINED_RESOLVER',
+  ].join('\n');
+
+  const bundled = runtimeSource.replace(RESOLVER_IMPORT_BLOCK_RE, () => inlined);
+  return bundled.endsWith('\n') ? bundled : bundled + '\n';
+}
+
 /**
  * Build the complete `agy-seasons` plugin bundle into `outDir`.
  * @param {{ outDir?: string, date?: Date|string, calendar?: 'meteorological'|'solar-terms'|'astronomical', hemisphere?: 'north'|'south', quiet?: boolean }} [options]
@@ -164,10 +198,9 @@ export function buildPlugin(options = {}) {
   writeJson(path.join(outDir, 'hooks.json'), buildHooksConfig());
   writeUtf8(path.join(skillsDir, 'SKILL.md'), buildSkillMarkdown());
 
-  // 4. Copy self-contained runtime sync script
-  const runtimeSrc = path.join(REPO_ROOT, 'src', 'runtime', 'sync-season.mjs');
+  // 4. Bundle self-contained runtime sync script (inlining src/season/resolver.mjs)
   const runtimeDest = path.join(scriptsDir, 'sync-season.mjs');
-  fs.copyFileSync(runtimeSrc, runtimeDest);
+  writeUtf8(runtimeDest, bundleRuntimeSyncScript());
 
   // 5. Copy LICENSE, README.md, README_zh.md, and docs/assets/ into the plugin bundle
   for (const docName of ['LICENSE', 'README.md', 'README_zh.md']) {

@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
- * Self-contained runtime seasonal sync script for the `agy-seasons` Antigravity Desktop plugin.
+ * Runtime seasonal sync script for the `agy-seasons` Antigravity Desktop plugin.
  *
- * Deployed directly to `dist/agy-seasons/scripts/sync-season.mjs` with zero external dependencies.
+ * Uses `src/season/resolver.mjs` as the single source of truth; during `npm run build`,
+ * `scripts/build.mjs` inlines the resolver into `dist/agy-seasons/scripts/sync-season.mjs`
+ * so the shipped script is 100% self-contained with zero external dependencies.
+ *
  * Supports:
  *   --hook                                      SessionStart lifecycle hook (reads stdin, prints `{}`, exits 0)
  *   --status                                    Print current config, resolved season, and auto-preset status
@@ -18,46 +21,34 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const CALENDARS = ['meteorological', 'solar-terms', 'astronomical'];
-const HEMISPHERES = ['north', 'south'];
-const OVERRIDES = ['auto', ...SEASONS];
+// BEGIN_RESOLVER_IMPORT
+import {
+  SEASONS,
+  CALENDARS,
+  HEMISPHERES,
+  OVERRIDES,
+  getSolarLongitude,
+  getSolarTerm,
+  parseDateInput,
+  resolveSeason,
+} from '../season/resolver.mjs';
+export {
+  SEASONS,
+  CALENDARS,
+  HEMISPHERES,
+  OVERRIDES,
+  getSolarLongitude,
+  getSolarTerm,
+  parseDateInput,
+  resolveSeason,
+};
+// END_RESOLVER_IMPORT
+
+/** Backward-compatible alias for `resolveSeason`. */
+export const resolveSeasonInline = resolveSeason;
+
 const MODES = ['dark', 'light'];
 const AUTO_LABEL = 'Four Seasons (Auto)';
-
-const OPPOSITE_SEASON = {
-  spring: 'autumn',
-  summer: 'winter',
-  autumn: 'spring',
-  winter: 'summer',
-};
-
-const SOLAR_TERMS_24 = [
-  { deg: 0, name: 'Vernal Equinox' },
-  { deg: 15, name: 'Pure Brightness' },
-  { deg: 30, name: 'Grain Rain' },
-  { deg: 45, name: 'Start of Summer' },
-  { deg: 60, name: 'Grain Buds' },
-  { deg: 75, name: 'Grain in Ear' },
-  { deg: 90, name: 'Summer Solstice' },
-  { deg: 105, name: 'Minor Heat' },
-  { deg: 120, name: 'Major Heat' },
-  { deg: 135, name: 'Start of Autumn' },
-  { deg: 150, name: 'End of Heat' },
-  { deg: 165, name: 'White Dew' },
-  { deg: 180, name: 'Autumnal Equinox' },
-  { deg: 195, name: 'Cold Dew' },
-  { deg: 210, name: 'Frost Descent' },
-  { deg: 225, name: 'Start of Winter' },
-  { deg: 240, name: 'Minor Snow' },
-  { deg: 255, name: 'Major Snow' },
-  { deg: 270, name: 'Winter Solstice' },
-  { deg: 285, name: 'Minor Cold' },
-  { deg: 300, name: 'Major Cold' },
-  { deg: 315, name: 'Start of Spring' },
-  { deg: 330, name: 'Rain Water' },
-  { deg: 345, name: 'Awakening of Insects' },
-];
 
 const DEFAULT_CONFIG = Object.freeze({
   override: 'auto',
@@ -65,122 +56,7 @@ const DEFAULT_CONFIG = Object.freeze({
   hemisphere: 'north',
 });
 
-function normDeg(deg) {
-  const m = deg % 360;
-  return m < 0 ? m + 360 : m;
-}
-
-function getSolarLongitude(date) {
-  const jd = date.getTime() / 86400000 + 2440587.5;
-  const n = jd - 2451545.0;
-  const L = normDeg(280.460 + 0.9856474 * n);
-  const g = normDeg(357.528 + 0.9856003 * n);
-  const gRad = (g * Math.PI) / 180;
-  return normDeg(L + 1.915 * Math.sin(gRad) + 0.020 * Math.sin(2 * gRad));
-}
-
-function getSolarTerm(lon) {
-  const idx = Math.floor(normDeg(lon) / 15) % 24;
-  return SOLAR_TERMS_24[idx];
-}
-
-function parseDateInput(input, calendar) {
-  if (!input) {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth() + 1;
-    const d = now.getDate();
-    return {
-      instant: now,
-      month: m,
-      dateIso: `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-    };
-  }
-  const trimmed = String(input).trim();
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-  if (match) {
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    const day = Number(match[3]);
-    const check = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
-    if (
-      check.getUTCFullYear() !== year ||
-      check.getUTCMonth() + 1 !== month ||
-      check.getUTCDate() !== day
-    ) {
-      throw new Error(`Invalid date: "${trimmed}"`);
-    }
-    const instant =
-      calendar === 'solar-terms'
-        ? new Date(Date.UTC(year, month - 1, day, 15, 59, 59))
-        : new Date(Date.UTC(year, month - 1, day, 23, 59, 59));
-    return { instant, month, dateIso: trimmed };
-  }
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) {
-    throw new Error(`Invalid date: "${trimmed}"`);
-  }
-  const y = parsed.getUTCFullYear();
-  const m = parsed.getUTCMonth() + 1;
-  const d = parsed.getUTCDate();
-  return {
-    instant: parsed,
-    month: m,
-    dateIso: `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-  };
-}
-
-export function resolveSeasonInline({ date, calendar = 'meteorological', hemisphere = 'north', override = 'auto' } = {}) {
-  const parsed = parseDateInput(date, calendar);
-  const solarLongitudeDeg = Number(getSolarLongitude(parsed.instant).toFixed(4));
-  const solarTerm = getSolarTerm(solarLongitudeDeg);
-
-  if (override !== 'auto' && SEASONS.includes(override)) {
-    return {
-      season: override,
-      source: 'override',
-      calendar,
-      hemisphere,
-      override,
-      dateIso: parsed.dateIso,
-      solarLongitudeDeg,
-      solarTerm,
-    };
-  }
-
-  let northSeason;
-  if (calendar === 'solar-terms') {
-    if (solarLongitudeDeg >= 315 || solarLongitudeDeg < 45) northSeason = 'spring';
-    else if (solarLongitudeDeg >= 45 && solarLongitudeDeg < 135) northSeason = 'summer';
-    else if (solarLongitudeDeg >= 135 && solarLongitudeDeg < 225) northSeason = 'autumn';
-    else northSeason = 'winter';
-  } else if (calendar === 'astronomical') {
-    if (solarLongitudeDeg < 90) northSeason = 'spring';
-    else if (solarLongitudeDeg < 180) northSeason = 'summer';
-    else if (solarLongitudeDeg < 270) northSeason = 'autumn';
-    else northSeason = 'winter';
-  } else {
-    const m = parsed.month;
-    if (m >= 3 && m <= 5) northSeason = 'spring';
-    else if (m >= 6 && m <= 8) northSeason = 'summer';
-    else if (m >= 9 && m <= 11) northSeason = 'autumn';
-    else northSeason = 'winter';
-  }
-
-  const season = hemisphere === 'south' ? OPPOSITE_SEASON[northSeason] : northSeason;
-  return {
-    season,
-    source: calendar,
-    calendar,
-    hemisphere,
-    override,
-    dateIso: parsed.dateIso,
-    solarLongitudeDeg,
-    solarTerm,
-  };
-}
-
-function getDefaultPluginRoot() {
+export function getDefaultPluginRoot() {
   const envRoot = process.env.PLUGIN_ROOT;
   if (envRoot && fs.existsSync(path.join(envRoot, 'themes'))) {
     return path.resolve(envRoot);
@@ -200,7 +76,7 @@ function getPluginDataConfigPath() {
   return null;
 }
 
-function getPrimaryConfigPath(pluginRoot) {
+export function getPrimaryConfigPath(pluginRoot) {
   return getPluginDataConfigPath() ?? getStateConfigPath(pluginRoot);
 }
 
@@ -230,7 +106,7 @@ function sanitizeConfig(raw) {
   return cfg;
 }
 
-function readEffectiveConfig(pluginRoot, explicitConfigPath) {
+export function readEffectiveConfig(pluginRoot, explicitConfigPath) {
   const candidates = getCandidateConfigPaths(pluginRoot, explicitConfigPath);
   let best = null;
 
@@ -295,7 +171,7 @@ function atomicWriteFile(destPath, content, tmpDir) {
   }
 }
 
-function writeConfig(configPath, config) {
+export function writeConfig(configPath, config) {
   const dir = path.dirname(configPath);
   const payload = JSON.stringify(
     {
@@ -310,7 +186,7 @@ function writeConfig(configPath, config) {
   atomicWriteFile(configPath, payload, dir);
 }
 
-function detectAutoThemeSeason(themePath, mode) {
+export function detectAutoThemeSeason(themePath, mode) {
   try {
     if (!fs.existsSync(themePath)) return null;
     const parsed = JSON.parse(fs.readFileSync(themePath, 'utf8'));
@@ -374,6 +250,118 @@ export function syncAutoThemes(pluginRoot, targetSeason, { dryRun = false } = {}
     skipped,
     changed: updated.length > 0,
     dryRun,
+  };
+}
+
+/**
+ * Inspect current seasonal configuration, resolved season, and on-disk auto theme state.
+ *
+ * @param {object} [options]
+ * @param {string} [options.pluginRoot]
+ * @param {string} [options.configPath]
+ * @param {Date|string} [options.date]
+ */
+export function getSeasonStatus(options = {}) {
+  const pluginRoot = options.pluginRoot ? path.resolve(options.pluginRoot) : getDefaultPluginRoot();
+  const configPath = options.configPath ? path.resolve(options.configPath) : getPrimaryConfigPath(pluginRoot);
+  const { config, effectiveConfigPath } = readEffectiveConfig(pluginRoot, options.configPath);
+  const resolved = resolveSeason({
+    date: options.date,
+    calendar: config.calendar,
+    hemisphere: config.hemisphere,
+    override: config.override,
+  });
+  const darkOnDisk = detectAutoThemeSeason(path.join(pluginRoot, 'themes', 'season-auto-dark.json'), 'dark');
+  const lightOnDisk = detectAutoThemeSeason(path.join(pluginRoot, 'themes', 'season-auto-light.json'), 'light');
+
+  return {
+    pluginRoot,
+    configPath,
+    effectiveConfigPath,
+    config,
+    resolved,
+    autoPresetOnDisk: {
+      dark: darkOnDisk,
+      light: lightOnDisk,
+      inSync: darkOnDisk === resolved.season && lightOnDisk === resolved.season,
+    },
+  };
+}
+
+/**
+ * Update seasonal settings (if provided), persist config, and sync auto themes.
+ *
+ * @param {object} [options]
+ * @param {string} [options.pluginRoot]
+ * @param {string} [options.configPath]
+ * @param {string} [options.setSeason]
+ * @param {string} [options.calendar]
+ * @param {string} [options.hemisphere]
+ * @param {Date|string} [options.date]
+ * @param {boolean} [options.dryRun=false]
+ */
+export function applySeasonSettings(options = {}) {
+  const pluginRoot = options.pluginRoot ? path.resolve(options.pluginRoot) : getDefaultPluginRoot();
+  const configPath = options.configPath ? path.resolve(options.configPath) : getPrimaryConfigPath(pluginRoot);
+  const dryRun = Boolean(options.dryRun);
+  const { config } = readEffectiveConfig(pluginRoot, options.configPath);
+  let configMutated = false;
+
+  if (options.setSeason !== undefined) {
+    if (!OVERRIDES.includes(options.setSeason)) {
+      throw new Error(`Invalid --set-season "${options.setSeason}". Expected: ${OVERRIDES.join(', ')}`);
+    }
+    config.override = options.setSeason;
+    configMutated = true;
+  }
+
+  if (options.calendar !== undefined) {
+    if (!CALENDARS.includes(options.calendar)) {
+      throw new Error(`Invalid --calendar "${options.calendar}". Expected: ${CALENDARS.join(', ')}`);
+    }
+    config.calendar = options.calendar;
+    configMutated = true;
+  }
+
+  if (options.hemisphere !== undefined) {
+    if (!HEMISPHERES.includes(options.hemisphere)) {
+      throw new Error(`Invalid --hemisphere "${options.hemisphere}". Expected: ${HEMISPHERES.join(', ')}`);
+    }
+    config.hemisphere = options.hemisphere;
+    configMutated = true;
+  }
+
+  const resolved = resolveSeason({
+    date: options.date,
+    calendar: config.calendar,
+    hemisphere: config.hemisphere,
+    override: config.override,
+  });
+
+  if (configMutated && !dryRun) {
+    writeConfig(configPath, config);
+    // Keep `.state/season-config.json` in sync when writing under PLUGIN_DATA so subsequent
+    // non-hook CLI runs (without PLUGIN_DATA) also observe the latest config.
+    if (!options.configPath) {
+      const statePath = getStateConfigPath(pluginRoot);
+      if (path.resolve(statePath) !== path.resolve(configPath) && fs.existsSync(statePath)) {
+        try {
+          writeConfig(statePath, config);
+        } catch {
+          // Best-effort mirror
+        }
+      }
+    }
+  }
+
+  const sync = syncAutoThemes(pluginRoot, resolved.season, { dryRun });
+  return {
+    pluginRoot,
+    configPath,
+    config,
+    configSaved: configMutated && !dryRun,
+    resolved,
+    sync,
   };
 }
 
@@ -498,7 +486,7 @@ async function main() {
       const args = parseCliArgs(rawArgv);
       const pluginRoot = args.pluginRoot ? path.resolve(args.pluginRoot) : getDefaultPluginRoot();
       const { config } = readEffectiveConfig(pluginRoot, args.configPath);
-      const resolved = resolveSeasonInline({
+      const resolved = resolveSeason({
         date: args.date,
         calendar: config.calendar,
         hemisphere: config.hemisphere,
@@ -527,110 +515,34 @@ async function main() {
     return;
   }
 
-  const pluginRoot = args.pluginRoot ? path.resolve(args.pluginRoot) : getDefaultPluginRoot();
-  const configPath = args.configPath ? path.resolve(args.configPath) : getPrimaryConfigPath(pluginRoot);
-  const { config, effectiveConfigPath } = readEffectiveConfig(pluginRoot, args.configPath);
-  let configMutated = false;
+  const hasMutation =
+    args.setSeason !== undefined || args.calendar !== undefined || args.hemisphere !== undefined;
 
-  if (args.setSeason !== undefined) {
-    if (!OVERRIDES.includes(args.setSeason)) {
-      process.stderr.write(`Invalid --set-season "${args.setSeason}". Expected: ${OVERRIDES.join(', ')}\n`);
-      process.exitCode = 1;
-      return;
-    }
-    config.override = args.setSeason;
-    configMutated = true;
-  }
-
-  if (args.calendar !== undefined) {
-    if (!CALENDARS.includes(args.calendar)) {
-      process.stderr.write(`Invalid --calendar "${args.calendar}". Expected: ${CALENDARS.join(', ')}\n`);
-      process.exitCode = 1;
-      return;
-    }
-    config.calendar = args.calendar;
-    configMutated = true;
-  }
-
-  if (args.hemisphere !== undefined) {
-    if (!HEMISPHERES.includes(args.hemisphere)) {
-      process.stderr.write(`Invalid --hemisphere "${args.hemisphere}". Expected: ${HEMISPHERES.join(', ')}\n`);
-      process.exitCode = 1;
-      return;
-    }
-    config.hemisphere = args.hemisphere;
-    configMutated = true;
-  }
-
-  let resolved;
   try {
-    resolved = resolveSeasonInline({
+    if (args.status && !hasMutation) {
+      const status = getSeasonStatus({
+        pluginRoot: args.pluginRoot,
+        configPath: args.configPath,
+        date: args.date,
+      });
+      process.stdout.write(JSON.stringify(status, null, 2) + '\n');
+      return;
+    }
+
+    const result = applySeasonSettings({
+      pluginRoot: args.pluginRoot,
+      configPath: args.configPath,
+      setSeason: args.setSeason,
+      calendar: args.calendar,
+      hemisphere: args.hemisphere,
       date: args.date,
-      calendar: config.calendar,
-      hemisphere: config.hemisphere,
-      override: config.override,
+      dryRun: args.dryRun,
     });
+    process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   } catch (err) {
     process.stderr.write(`Error: ${err.message}\n`);
     process.exitCode = 1;
-    return;
   }
-
-  if (args.status && !configMutated) {
-    const darkOnDisk = detectAutoThemeSeason(path.join(pluginRoot, 'themes', 'season-auto-dark.json'), 'dark');
-    const lightOnDisk = detectAutoThemeSeason(path.join(pluginRoot, 'themes', 'season-auto-light.json'), 'light');
-    process.stdout.write(
-      JSON.stringify(
-        {
-          pluginRoot,
-          configPath,
-          effectiveConfigPath,
-          config,
-          resolved,
-          autoPresetOnDisk: {
-            dark: darkOnDisk,
-            light: lightOnDisk,
-            inSync: darkOnDisk === resolved.season && lightOnDisk === resolved.season,
-          },
-        },
-        null,
-        2,
-      ) + '\n',
-    );
-    return;
-  }
-
-  if (configMutated && !args.dryRun) {
-    writeConfig(configPath, config);
-    // Keep `.state/season-config.json` in sync when writing under PLUGIN_DATA so subsequent
-    // non-hook CLI runs (without PLUGIN_DATA) also observe the latest config.
-    if (!args.configPath) {
-      const statePath = getStateConfigPath(pluginRoot);
-      if (path.resolve(statePath) !== path.resolve(configPath) && fs.existsSync(statePath)) {
-        try {
-          writeConfig(statePath, config);
-        } catch {
-          // Best-effort mirror
-        }
-      }
-    }
-  }
-
-  const syncResult = syncAutoThemes(pluginRoot, resolved.season, { dryRun: args.dryRun });
-  process.stdout.write(
-    JSON.stringify(
-      {
-        pluginRoot,
-        configPath,
-        config,
-        configSaved: configMutated && !args.dryRun,
-        resolved,
-        sync: syncResult,
-      },
-      null,
-      2,
-    ) + '\n',
-  );
 }
 
 function isDirectScriptExecution() {

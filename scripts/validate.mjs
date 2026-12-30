@@ -751,6 +751,14 @@ export function validatePluginBundle(bundleDir = DEFAULT_BUNDLE_DIR) {
       const syncScript = resolveSafePluginAsset(bundleDir, 'scripts/sync-season.mjs');
       if (!syncScript.ok) {
         errors.push(`hooks.json runtime script: ${syncScript.reason}`);
+      } else {
+        const syncText = fs.readFileSync(syncScript.fullPath, 'utf8');
+        if (
+          /\bfrom\s+['"]\.\.\/season\/resolver\.mjs['"]/.test(syncText) ||
+          syncText.includes('BEGIN_RESOLVER_IMPORT')
+        ) {
+          errors.push('scripts/sync-season.mjs: must inline src/season/resolver.mjs (unresolved relative import found)');
+        }
       }
     } catch (err) {
       errors.push(`hooks.json: invalid JSON: ${err.message}`);

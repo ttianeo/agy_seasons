@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { getSolarLongitude, getSolarTerm, resolveSeason } from '../src/season/resolver.mjs';
 import { resolveSeasonInline } from '../src/runtime/sync-season.mjs';
+import { buildPlugin } from '../scripts/build.mjs';
 
 test('meteorological seasons (northern hemisphere) across all 12 months', () => {
   const cases = [
@@ -106,4 +111,41 @@ test('invalid dates and invalid enum arguments throw clear errors', () => {
   assert.throws(() => resolveSeason({ calendar: 'lunar' }), /Invalid calendar/);
   assert.throws(() => resolveSeason({ hemisphere: 'east' }), /Invalid hemisphere/);
   assert.throws(() => resolveSeason({ override: 'monsoon' }), /Invalid override/);
+});
+
+test('bundled scripts/sync-season.mjs is self-contained and matches src/season/resolver.mjs', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-seasons-parity-'));
+  const bundleDir = path.join(tmpRoot, 'agy-seasons');
+  try {
+    buildPlugin({ outDir: bundleDir, date: '2026-04-15', quiet: true });
+    const builtScriptPath = path.join(bundleDir, 'scripts', 'sync-season.mjs');
+    const builtSource = fs.readFileSync(builtScriptPath, 'utf8');
+
+    assert.equal(/\bfrom\s+['"]\.\.\/season\/resolver\.mjs['"]/.test(builtSource), false);
+    assert.equal(builtSource.includes('BEGIN_RESOLVER_IMPORT'), false);
+    assert.equal(builtSource.includes('BEGIN_INLINED_RESOLVER'), true);
+
+    const builtMod = await import(pathToFileURL(builtScriptPath).href);
+    assert.equal(typeof builtMod.resolveSeason, 'function');
+    assert.equal(typeof builtMod.resolveSeasonInline, 'function');
+    assert.equal(typeof builtMod.getSeasonStatus, 'function');
+    assert.equal(typeof builtMod.applySeasonSettings, 'function');
+
+    const cases = [
+      { date: '2026-02-04', calendar: 'solar-terms', hemisphere: 'north' },
+      { date: '2026-02-04', calendar: 'solar-terms', hemisphere: 'south' },
+      { date: '2026-06-22', calendar: 'astronomical', hemisphere: 'north' },
+      { date: new Date('2026-10-15T12:00:00Z'), calendar: 'meteorological', hemisphere: 'south' },
+      { date: '2026-07-15', calendar: 'meteorological', hemisphere: 'north', override: 'winter' },
+    ];
+    for (const opts of cases) {
+      assert.deepEqual(builtMod.resolveSeason(opts), resolveSeason(opts));
+      assert.deepEqual(builtMod.resolveSeasonInline(opts), resolveSeason(opts));
+    }
+
+    assert.throws(() => builtMod.resolveSeason({ date: '2026-02-30' }), /Invalid calendar date/);
+    assert.throws(() => builtMod.resolveSeason({ calendar: 'lunar' }), /Invalid calendar/);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });

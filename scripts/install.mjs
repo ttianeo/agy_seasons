@@ -50,7 +50,7 @@ function syncBundlePreservingState(srcDir, destDir) {
   copyDirectoryRecursive(srcDir, destDir);
 }
 
-export function installPlugin({ targetDir = getInstallTargetDir(), stagingDir } = {}) {
+export function installPlugin({ targetDir = getInstallTargetDir(), stagingDir, quiet = false } = {}) {
   const ownsStagingDir = !stagingDir;
   const buildDir = stagingDir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'agy-seasons-build-'));
 
@@ -68,16 +68,18 @@ export function installPlugin({ targetDir = getInstallTargetDir(), stagingDir } 
     // Step 3: Clean sync to ~/.gemini/config/plugins/agy-seasons (preserving .state/)
     syncBundlePreservingState(buildDir, targetDir);
 
-    console.log('');
-    console.log(`Prepared agy-seasons bundle (initial season: ${resolved.season}, ${resolved.dateIso})`);
-    console.log(`Installed agy-seasons -> ${targetDir}`);
-    console.log('Preserved .state/ configuration (if present) and did NOT touch config.json.');
-    console.log('');
-    console.log('Next steps in Antigravity Desktop:');
-    console.log('  1. Open [Four Seasons Composer](customization://agy-seasons)');
-    console.log('     (If the newly created folder shows "No plugin found", refresh the UI or restart Antigravity Desktop once.)');
-    console.log('  2. Under Themes, click Apply on "Four Seasons (Auto)" or any single season card.');
-    console.log('  3. You can switch themes or revert to Default anytime under Settings > Appearance > Preset.');
+    if (!quiet) {
+      console.log('');
+      console.log(`Prepared agy-seasons bundle (initial season: ${resolved.season}, ${resolved.dateIso})`);
+      console.log(`Installed agy-seasons -> ${targetDir}`);
+      console.log('Preserved .state/ configuration (if present) and did NOT touch config.json.');
+      console.log('');
+      console.log('Next steps in Antigravity Desktop:');
+      console.log('  1. Open [Four Seasons Composer](customization://agy-seasons)');
+      console.log('     (If the newly created folder shows "No plugin found", refresh the UI or restart Antigravity Desktop once.)');
+      console.log('  2. Under Themes, click Apply on "Four Seasons (Auto)" or any single season card.');
+      console.log('  3. You can switch themes or revert to Default anytime under Settings > Appearance > Preset.');
+    }
 
     return { targetDir, validation };
   } finally {
