@@ -107,6 +107,7 @@ test('MCP App server implements initialize, tools/list, resources/list, resource
     assert.equal(htmlEntry.mimeType, PANEL_MIME_TYPE);
     assert.ok(htmlEntry.text.startsWith('<!DOCTYPE html>'));
     assert.ok(htmlEntry.text.includes('new App('));
+    assert.ok(htmlEntry.text.includes('applyHostFonts'));
     assert.ok(htmlEntry.text.includes('applyHostStyleVariables'));
     assert.ok(htmlEntry.text.includes('update_season_settings'));
     assert.equal(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(htmlEntry.text), false);

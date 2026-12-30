@@ -17,7 +17,12 @@ import { readPackageVersion } from '../templates/plugin-manifest.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EXT_APPS_BUNDLE_PATH = path.join(__dirname, 'vendor', 'ext-apps.mjs');
 
-const REQUIRED_SDK_EXPORTS = ['App', 'applyDocumentTheme', 'applyHostStyleVariables'];
+const REQUIRED_SDK_EXPORTS = [
+  'App',
+  'applyDocumentTheme',
+  'applyHostFonts',
+  'applyHostStyleVariables',
+];
 
 /**
  * Wrap the vendored ESM `@modelcontextprotocol/ext-apps` bundle into an inline
@@ -85,7 +90,8 @@ export function buildPanelHtml(options = {}) {
       --border: var(--color-border-primary, rgba(31, 35, 40, 0.14));
       --border-soft: var(--color-border-secondary, rgba(31, 35, 40, 0.08));
       --ring: var(--color-ring-primary, #6366f1);
-      --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+      --font: var(--font-sans, "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif);
+      --font-code: var(--font-mono, ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace);
       --season-accent: #79c0f8;
     }
 
@@ -126,17 +132,23 @@ export function buildPanelHtml(options = {}) {
       background: var(--bg);
       color: var(--fg);
       font-family: var(--font);
-      font-size: 13px;
-      line-height: 1.45;
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: -0.006em;
+      font-optical-sizing: auto;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     .panel {
-      padding: 14px 16px 16px;
-      max-width: 420px;
+      padding: 16px 18px 18px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 15px;
     }
 
     .header {
@@ -163,19 +175,23 @@ export function buildPanelHtml(options = {}) {
 
     .title {
       margin: 0;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
-      letter-spacing: -0.01em;
+      line-height: 1.3;
+      letter-spacing: -0.018em;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 2px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: 0.005em;
+      font-variant-numeric: tabular-nums;
       background: var(--bg-subtle);
       border: 1px solid var(--border);
       color: var(--fg);
@@ -183,40 +199,42 @@ export function buildPanelHtml(options = {}) {
     }
 
     .meta {
-      margin: -8px 0 0;
-      font-size: 11.5px;
+      margin: -9px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
       color: var(--fg-muted);
     }
 
     .group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
 
     .group.dimmed {
-      opacity: 0.58;
+      opacity: 0.56;
     }
 
     .group-label {
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.03em;
+      line-height: 1.2;
+      letter-spacing: 0.055em;
       text-transform: uppercase;
       color: var(--fg-muted);
     }
 
     .seg {
-      display: grid;
-      gap: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
-    .seg-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-    @media (max-width: 340px) {
-      .seg-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .seg-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
     }
 
     .btn {
@@ -225,15 +243,20 @@ export function buildPanelHtml(options = {}) {
       background: var(--bg-subtle);
       color: var(--fg);
       border-radius: 8px;
-      padding: 7px 6px;
-      font: inherit;
-      font-size: 12px;
+      padding: 7px 11px;
+      min-height: 32px;
+      flex: 1 0 auto;
+      font-family: inherit;
+      font-size: 12.5px;
       font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: -0.005em;
+      white-space: nowrap;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
       transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
     }
 
@@ -270,10 +293,12 @@ export function buildPanelHtml(options = {}) {
     .dot-winter { background: #63b0f5; }
 
     .footer {
-      padding-top: 8px;
+      padding-top: 10px;
       border-top: 1px solid var(--border-soft);
-      font-size: 11.5px;
+      font-size: 12px;
+      line-height: 1.5;
       color: var(--fg-muted);
+      text-wrap: pretty;
       min-height: 24px;
     }
 
@@ -397,6 +422,7 @@ export function buildPanelHtml(options = {}) {
     function applyHostContext(ctx) {
       if (!ctx) return;
       if (ctx.theme) applyDocumentTheme(ctx.theme);
+      if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
       if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
     }
 
