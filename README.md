@@ -34,7 +34,14 @@ English | [中文](./README_zh.md)
 
 ## Installation
 
-You need **Antigravity Desktop** and **Node.js 20 or newer**. No `npm install` is needed.
+You need **Antigravity Desktop** and **Node.js 20 or newer**.
+
+```bash
+npx @tianeo/agy-seasons
+```
+
+<details>
+<summary>Install from source instead</summary>
 
 ```bash
 git clone https://github.com/ttianeo/agy_seasons.git
@@ -42,11 +49,13 @@ cd agy_seasons
 npm run install-plugin
 ```
 
-Running `npm run install-plugin` copies the plugin into Antigravity's plugin folder (`~/.gemini/config/plugins/agy-seasons` on macOS/Linux, or `%USERPROFILE%\.gemini\config\plugins\agy-seasons` on Windows) without changing your other Antigravity settings.
+</details>
+
+The installer copies the plugin into Antigravity's plugin folder (`~/.gemini/config/plugins/agy-seasons` on macOS/Linux, or `%USERPROFILE%\.gemini\config\plugins\agy-seasons` on Windows) without changing your other Antigravity settings.
 
 If **Four Seasons Composer** does not show up right away in Antigravity Desktop, refresh or restart Antigravity Desktop once.
 
-- **Update:** Run `git pull` and then `npm run install-plugin` inside the `agy_seasons` folder. Your saved season settings stay intact.
+- **Update:** Run `npx @tianeo/agy-seasons` again (or `git pull && npm run install-plugin` if installed from source). Your saved season settings stay intact.
 - **Uninstall:** Open the **Four Seasons Composer** plugin page in Antigravity Desktop and uninstall it there.
 
 ## Themes

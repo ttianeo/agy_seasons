@@ -1,0 +1,53 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    name: Publish @tianeo/agy-seasons
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Ensure npm supports Trusted Publishing (>= 11.5.1)
+        run: npm install -g npm@latest
+
+      - name: Verify version matches git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from 'node:fs';
+          import { buildPluginManifest } from './src/templates/plugin-manifest.mjs';
+
+          const tag = process.env.GITHUB_REF_NAME;
+          const tagVersion = tag.replace(/^v/, '');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const manifest = buildPluginManifest();
+
+          if (pkg.version !== tagVersion) {
+            throw new Error(`Tag ${tag} does not match package.json version ${pkg.version}`);
+          }
+          if (manifest.version !== tagVersion) {
+            throw new Error(`Tag ${tag} does not match plugin manifest version ${manifest.version}`);
+          }
+          console.log(`Verified version ${tagVersion} across tag, package.json, and plugin manifest.`);
+          EOF
+
+      - name: Publish to npm
+        run: npm publish --provenance

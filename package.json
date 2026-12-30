@@ -1,9 +1,24 @@
 {
-  "name": "agy-seasons",
+  "name": "@tianeo/agy-seasons",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Four Seasons Composer theme plugin for Antigravity Desktop.",
+  "bin": {
+    "agy-seasons": "scripts/install.mjs"
+  },
+  "files": [
+    "scripts/install.mjs",
+    "scripts/build.mjs",
+    "scripts/validate.mjs",
+    "src",
+    "docs/assets",
+    "LICENSE",
+    "README.md",
+    "README_zh.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20.0.0"
   },
@@ -12,7 +27,8 @@
     "validate": "node scripts/validate.mjs",
     "test": "node --test",
     "preview": "node scripts/build-preview.mjs",
-    "install-plugin": "node scripts/install.mjs"
+    "install-plugin": "node scripts/install.mjs",
+    "prepublishOnly": "npm test && npm run build && npm run validate"
   },
   "keywords": [
     "antigravity",

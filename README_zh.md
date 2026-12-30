@@ -34,7 +34,14 @@
 
 ## 安装插件
 
-安装前需要准备好 **Antigravity Desktop** 和 **Node.js 20 或更高版本**（无需运行 `npm install`）。
+安装前需要准备好 **Antigravity Desktop** 和 **Node.js 20 或更高版本**。
+
+```bash
+npx @tianeo/agy-seasons
+```
+
+<details>
+<summary>从源码安装</summary>
 
 ```bash
 git clone https://github.com/ttianeo/agy_seasons.git
@@ -42,11 +49,13 @@ cd agy_seasons
 npm run install-plugin
 ```
 
-运行 `npm run install-plugin` 会把插件复制到 Antigravity 的插件目录（macOS/Linux 为 `~/.gemini/config/plugins/agy-seasons`，Windows 为 `%USERPROFILE%\.gemini\config\plugins\agy-seasons`），不会改动你的其他 Antigravity 设置。
+</details>
+
+安装脚本会把插件复制到 Antigravity 的插件目录（macOS/Linux 为 `~/.gemini/config/plugins/agy-seasons`，Windows 为 `%USERPROFILE%\.gemini\config\plugins\agy-seasons`），不会改动你的其他 Antigravity 设置。
 
 如果在 Antigravity Desktop 里没有立刻看到 **Four Seasons Composer**，刷新或重启一次 Antigravity Desktop 即可。
 
-- **更新插件**：在 `agy_seasons` 目录中运行 `git pull`，再运行一次 `npm run install-plugin`，你保存的季节设置不会丢失。
+- **更新插件**：重新运行 `npx @tianeo/agy-seasons`（如果从源码安装，则运行 `git pull` 后再执行 `npm run install-plugin`），你保存的季节设置不会丢失。
 - **卸载插件**：在 Antigravity Desktop 中打开 **Four Seasons Composer** 插件页面进行卸载即可。
 
 ## 包含的主题

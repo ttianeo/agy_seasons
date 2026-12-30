@@ -2,9 +2,10 @@
 /**
  * Safe plugin installer for `agy-seasons` ("Four Seasons Composer").
  *
- * 1. Builds `dist/agy-seasons/` cleanly.
+ * 1. Builds the plugin bundle cleanly in a temporary staging directory
+ *    (so `npx` and read-only global installs never mutate the package directory).
  * 2. Runs strict offline validation; aborts if any check fails.
- * 3. Syncs `dist/agy-seasons/` into `%USERPROFILE%\.gemini\config\plugins\agy-seasons\`
+ * 3. Syncs the bundle into `%USERPROFILE%\.gemini\config\plugins\agy-seasons\`
  *    (or `~/.gemini/config/plugins/agy-seasons/` on POSIX), preserving `.state/` if present.
  * 4. NEVER reads, opens, or touches `~/.gemini/config/config.json`.
  */
@@ -15,7 +16,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { DIST_DIR, buildPlugin } from './build.mjs';
+import { buildPlugin } from './build.mjs';
 import { validatePluginBundle } from './validate.mjs';
 
 export const PLUGIN_DIR_NAME = 'agy-seasons';
@@ -49,31 +50,41 @@ function syncBundlePreservingState(srcDir, destDir) {
   copyDirectoryRecursive(srcDir, destDir);
 }
 
-export function installPlugin({ targetDir = getInstallTargetDir() } = {}) {
-  // Step 1: Build cleanly
-  buildPlugin();
+export function installPlugin({ targetDir = getInstallTargetDir(), stagingDir } = {}) {
+  const ownsStagingDir = !stagingDir;
+  const buildDir = stagingDir ?? fs.mkdtempSync(path.join(os.tmpdir(), 'agy-seasons-build-'));
 
-  // Step 2: Validate strictly before touching user plugin folder
-  const validation = validatePluginBundle(DIST_DIR);
-  if (!validation.ok) {
-    const details = validation.errors.map((e) => `  - ${e}`).join('\n');
-    throw new Error(`Refusing to install: validation failed:\n${details}`);
+  try {
+    // Step 1: Build cleanly in a staging directory (safe for read-only npx/global caches)
+    const { resolved } = buildPlugin({ outDir: buildDir, quiet: true });
+
+    // Step 2: Validate strictly before touching user plugin folder
+    const validation = validatePluginBundle(buildDir);
+    if (!validation.ok) {
+      const details = validation.errors.map((e) => `  - ${e}`).join('\n');
+      throw new Error(`Refusing to install: validation failed:\n${details}`);
+    }
+
+    // Step 3: Clean sync to ~/.gemini/config/plugins/agy-seasons (preserving .state/)
+    syncBundlePreservingState(buildDir, targetDir);
+
+    console.log('');
+    console.log(`Prepared agy-seasons bundle (initial season: ${resolved.season}, ${resolved.dateIso})`);
+    console.log(`Installed agy-seasons -> ${targetDir}`);
+    console.log('Preserved .state/ configuration (if present) and did NOT touch config.json.');
+    console.log('');
+    console.log('Next steps in Antigravity Desktop:');
+    console.log('  1. Open [Four Seasons Composer](customization://agy-seasons)');
+    console.log('     (If the newly created folder shows "No plugin found", refresh the UI or restart Antigravity Desktop once.)');
+    console.log('  2. Under Themes, click Apply on "Four Seasons (Auto)" or any single season card.');
+    console.log('  3. You can switch themes or revert to Default anytime under Settings > Appearance > Preset.');
+
+    return { targetDir, validation };
+  } finally {
+    if (ownsStagingDir) {
+      fs.rmSync(buildDir, { recursive: true, force: true });
+    }
   }
-
-  // Step 3: Clean sync to ~/.gemini/config/plugins/agy-seasons (preserving .state/)
-  syncBundlePreservingState(DIST_DIR, targetDir);
-
-  console.log('');
-  console.log(`Installed agy-seasons -> ${targetDir}`);
-  console.log('Preserved .state/ configuration (if present) and did NOT touch config.json.');
-  console.log('');
-  console.log('Next steps in Antigravity Desktop:');
-  console.log('  1. Open [Four Seasons Composer](customization://agy-seasons)');
-  console.log('     (If the newly created folder shows "No plugin found", refresh the UI or restart Antigravity Desktop once.)');
-  console.log('  2. Under Themes, click Apply on "Four Seasons (Auto)" or any single season card.');
-  console.log('  3. You can switch themes or revert to Default anytime under Settings > Appearance > Preset.');
-
-  return { targetDir, validation };
 }
 
 function isDirectScriptExecution() {
