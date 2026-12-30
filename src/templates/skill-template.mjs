@@ -7,16 +7,24 @@ export function buildSkillMarkdown() {
 name: season-control
 description: >-
   Control, preview, and configure the Four Seasons Composer Antigravity Desktop
-  theme plugin. Use when the user asks to switch seasons (spring, summer,
-  autumn, winter), restore automatic seasonal switching, change the seasonal
-  calendar (meteorological, 24 solar terms, or astronomical), switch hemisphere
-  (north or south), test a date, or check the current season theme status.
+  theme plugin. Use when the user asks to open the Four Seasons control panel,
+  switch seasons (spring, summer, autumn, winter), restore automatic seasonal
+  switching, change the seasonal calendar (meteorological, 24 solar terms, or
+  astronomical), switch hemisphere (north or south), test a date, or check the
+  current season theme status.
 ---
 
 # Four Seasons Composer Control
 
 Manage the \`agy-seasons\` seasonal theme bundle using the bundled
-\`scripts/sync-season.mjs\` utility.
+lightweight **Four Seasons** control panel or the \`scripts/sync-season.mjs\` utility.
+
+## Lightweight UI Control Panel
+
+This plugin bundles a lightweight MCP App panel (\`open_season_panel\` tool on the
+\`agy-seasons-panel\` server, also available from the side pane **+** menu as
+**Four Seasons**). When the user asks to open the season panel or wants a visual
+switcher for season, calendar, and hemisphere, call \`open_season_panel\` with \`{}\`.
 
 ## Available Theme Presets
 

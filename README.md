@@ -16,7 +16,7 @@
 
 English | [中文](./README_zh.md)
 
-[Live Preview](https://ttianeo.github.io/agy_seasons/) · [Installation](#installation) · [Themes](#themes) · [How to Apply](#how-to-apply) · [Automatic Seasons](#automatic-seasons) · [Chat Commands](#chat-commands)
+[Live Preview](https://ttianeo.github.io/agy_seasons/) · [Installation](#installation) · [Themes](#themes) · [How to Apply](#how-to-apply) · [Automatic Seasons](#automatic-seasons) · [Control Panel](#control-panel) · [Chat Commands](#chat-commands)
 
 </div>
 
@@ -92,6 +92,14 @@ You can pick from three season calendars:
 | **Astronomical** | Switches on the spring and autumn equinoxes and the summer and winter solstices |
 
 Both the **Northern** *(default)* and **Southern** hemispheres are supported.
+
+## Control Panel
+
+The plugin includes a lightweight **Four Seasons** control panel right inside Antigravity Desktop:
+
+- Open it from the side pane **+** menu (**Four Seasons**), or ask Antigravity to open the Four Seasons control panel in chat.
+- Click once to switch **Season** (`Auto`, `Spring`, `Summer`, `Autumn`, `Winter`), **Calendar** (`Meteorological`, `24 Solar Terms`, `Astronomical`), or **Hemisphere** (`North`, `South`).
+- Changes apply directly to **Four Seasons (Auto)** and follow your active Dark or Light host theme automatically.
 
 ## Chat Commands
 
