@@ -3,6 +3,21 @@
  * per the Antigravity Plugin specification.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PACKAGE_JSON_PATH = path.resolve(__dirname, '..', '..', 'package.json');
+
+export function readPackageVersion() {
+  const pkg = JSON.parse(fs.readFileSync(PACKAGE_JSON_PATH, 'utf8'));
+  if (typeof pkg.version !== 'string' || pkg.version.trim().length === 0) {
+    throw new Error(`Invalid or missing "version" field in ${PACKAGE_JSON_PATH}`);
+  }
+  return pkg.version.trim();
+}
+
 export const ALLOWED_PLUGIN_MANIFEST_FIELDS = Object.freeze([
   'name',
   'description',
@@ -23,7 +38,7 @@ export function buildPluginManifest() {
     description:
       'Adds seasonal colors and gentle animations around the Antigravity Desktop input box for Spring, Summer, Autumn, and Winter, with Dark and Light modes and automatic date-based switching.',
     logo: 'assets/logo.svg',
-    version: '0.1.0',
+    version: readPackageVersion(),
     author: {
       name: 'tianeo',
       url: 'https://github.com/ttianeo',

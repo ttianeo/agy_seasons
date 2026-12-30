@@ -28,6 +28,14 @@ function safeJsonForHtmlScript(obj) {
   return JSON.stringify(obj).replace(/<\//g, '<\\/');
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function collectBundlePayload(bundleDir) {
   if (!fs.existsSync(path.join(bundleDir, 'plugin.json'))) {
     buildPlugin({ outDir: bundleDir, quiet: true });
@@ -64,6 +72,8 @@ function collectBundlePayload(bundleDir) {
 
 function renderPreviewHtml(payload) {
   const embeddedJson = safeJsonForHtmlScript(payload);
+  const manifestName = escapeHtml(payload.manifest?.name ?? 'agy-seasons');
+  const manifestVersion = escapeHtml(payload.manifest?.version ?? '0.0.0');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1007,7 +1017,7 @@ function renderPreviewHtml(payload) {
               <img id="img-logo" class="theme-card-logo" alt="Plugin logo" />
               <div>
                 <div class="theme-card-title" id="card-label">Four Seasons: Spring</div>
-                <div class="theme-card-sub" id="card-sub">agy-seasons · v0.1.0</div>
+                <div class="theme-card-sub" id="card-sub">${manifestName} · v${manifestVersion}</div>
               </div>
             </div>
             <button type="button" class="send-btn" style="padding:5px 11px;font-size:11.5px;">Apply</button>

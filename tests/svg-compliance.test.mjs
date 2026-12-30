@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { DIST_DIR, REPO_ROOT, buildPlugin } from '../scripts/build.mjs';
+import { buildPreview } from '../scripts/build-preview.mjs';
+import { buildPluginManifest } from '../src/templates/plugin-manifest.mjs';
 import {
   CJK_CHAR_REGEX,
   README_EN_SWITCHER,
@@ -57,9 +59,12 @@ test('built plugin bundle passes full manifest, hooks, skill, theme, WCAG, pure-
   const svgFiles = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.svg'));
   assert.equal(svgFiles.length, 25, 'Expected 24 seasonal wallpaper SVGs + 1 logo.svg');
 
-  // Verify exact English plugin displayName and theme labels
+  // Verify exact English plugin displayName, version parity, and theme labels
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   const manifest = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'plugin.json'), 'utf8'));
   assert.equal(manifest.displayName, 'Four Seasons Composer');
+  assert.equal(manifest.version, pkg.version);
+  assert.equal(buildPluginManifest().version, pkg.version);
   assert.equal(manifest.suggestedPrompts.length, 3);
   assert.equal(CJK_CHAR_REGEX.test(JSON.stringify(manifest)), false);
 
@@ -121,6 +126,37 @@ test('validatePluginBundle rejects CJK characters in plugin files and missing/un
     const missingZhCheck = validatePluginBundle(bundleDir);
     assert.equal(missingZhCheck.ok, false);
     assert.ok(missingZhCheck.errors.some((e) => e.includes('README_zh.md')));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('version parity is enforced across plugin manifest, validator, and preview HTML', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-seasons-version-test-'));
+  const bundleDir = path.join(tmpRoot, 'agy-seasons');
+  const previewPath = path.join(tmpRoot, 'preview', 'index.html');
+  try {
+    buildPlugin({ outDir: bundleDir, quiet: true });
+    buildPreview({ bundleDir, outPath: previewPath, quiet: true });
+
+    const previewHtml = fs.readFileSync(previewPath, 'utf8');
+    assert.ok(
+      previewHtml.includes(`agy-seasons · v${pkg.version}`),
+      `Preview HTML must display package version v${pkg.version}`,
+    );
+
+    const manifestPath = path.join(bundleDir, 'plugin.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    manifest.version = '0.0.0-mismatch';
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+
+    const mismatchCheck = validatePluginBundle(bundleDir);
+    assert.equal(mismatchCheck.ok, false);
+    assert.ok(
+      mismatchCheck.errors.some((e) => e.includes('plugin.json') && e.includes('package.json version')),
+      `Expected version mismatch error, got: ${mismatchCheck.errors.join('; ')}`,
+    );
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

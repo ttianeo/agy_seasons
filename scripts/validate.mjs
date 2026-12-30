@@ -30,7 +30,10 @@ import {
   EXTRA_SEED_KEYS,
   SYNTAX_KEYS,
 } from '../src/palettes/seasons.mjs';
-import { ALLOWED_PLUGIN_MANIFEST_FIELDS } from '../src/templates/plugin-manifest.mjs';
+import {
+  ALLOWED_PLUGIN_MANIFEST_FIELDS,
+  readPackageVersion,
+} from '../src/templates/plugin-manifest.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_BUNDLE_DIR = path.resolve(__dirname, '..', 'dist', 'agy-seasons');
@@ -651,6 +654,14 @@ export function validatePluginBundle(bundleDir = DEFAULT_BUNDLE_DIR) {
       }
       if (typeof manifest.name !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(manifest.name)) {
         errors.push(`plugin.json: "name" must be lowercase kebab-case, got "${manifest.name}"`);
+      }
+      const expectedVersion = readPackageVersion();
+      if (typeof manifest.version !== 'string' || manifest.version.trim().length === 0) {
+        errors.push('plugin.json: "version" must be a non-empty string');
+      } else if (manifest.version !== expectedVersion) {
+        errors.push(
+          `plugin.json: "version" (${manifest.version}) does not match package.json version (${expectedVersion})`,
+        );
       }
       if (typeof manifest.description !== 'string' || manifest.description.trim().length < 10) {
         errors.push('plugin.json: "description" must be a non-empty descriptive string');
